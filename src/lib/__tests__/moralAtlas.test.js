@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  atlasPageKey,
+  codexSection,
+  demonologySection,
   filterByQuery,
   matchesQuery,
   nextSort,
@@ -121,5 +124,50 @@ describe('atlas section deep links', () => {
 
   it('keeps the lightweight id index in sync with the article data', () => {
     assert.deepEqual(demonologyArticleIds, demons.map((entry) => entry.id));
+  });
+});
+
+describe('demonology article URLs', () => {
+  const tabIds = new Set(['overview', 'virtues', 'angels', 'demonology-atlas', 'infernal-codex']);
+  const articleIds = new Set(demonologyArticleIds);
+  const resolve = (section) => normalizeInitialSection(section, { tabIds, articleIds });
+
+  it('puts the open article in ?section=, and the overview when none is open', () => {
+    assert.equal(demonologySection('naamah'), 'naamah');
+    assert.equal(demonologySection(null), 'demonology-atlas');
+    assert.equal(demonologySection(undefined), 'demonology-atlas');
+    assert.equal(demonologySection(''), 'demonology-atlas');
+  });
+
+  it('round-trips every article through its URL', () => {
+    // Selecting an article writes demonologySection(id); loading or going Back
+    // to that URL must reopen the same article in the same tab.
+    demonologyArticleIds.forEach((id) => {
+      assert.deepEqual(resolve(demonologySection(id)), { tab: 'demonology-atlas', childSection: id });
+    });
+    assert.deepEqual(resolve(demonologySection(null)), { tab: 'demonology-atlas' });
+  });
+
+  it('keeps the Atlas mounted while moving between articles', () => {
+    // App keys the page on atlasPageKey, so articles and the Demonology
+    // overview share a key and the Atlas keeps its state between them.
+    const key = (section) => atlasPageKey(section, articleIds);
+    const atlasKey = key('demonology-atlas');
+    ['naamah', 'samael', 'mara', 'ars-goetia', 'demonology-portal'].forEach((section) => {
+      assert.equal(key(section), atlasKey, section);
+    });
+    // Any other section, a Codex card included, is a page of its own.
+    ['virtues', 'angels', 'infernal-codex', codexSection('naamah'), codexSection('baal'), 'overview'].forEach((section) => {
+      assert.notEqual(key(section), atlasKey, section);
+    });
+    assert.notEqual(key(codexSection('naamah')), key(codexSection('baal')));
+    assert.equal(key(undefined), '');
+  });
+
+  it('still opens legacy and Codex deep links', () => {
+    assert.deepEqual(resolve('demonology-portal'), { tab: 'demonology-atlas' });
+    assert.deepEqual(resolve(codexSection('naamah')), { tab: 'infernal-codex', childSection: 'naamah' });
+    // Codex ids that are not Atlas articles keep working too.
+    assert.deepEqual(resolve('codex-ronove'), { tab: 'infernal-codex', childSection: 'ronove' });
   });
 });

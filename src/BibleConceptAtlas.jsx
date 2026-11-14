@@ -3,7 +3,7 @@ import { prayerThemesCategories, prayerTextByTitle } from "./data/prayerThemes";
 import { angels, ANGEL_FILTERS } from "./data/angels";
 import { demonologyArticleIds } from "./data/demonologyIds";
 import { readJSON, writeJSON } from "./lib/storage";
-import { codexSection, filterByQuery, nextSort, normalizeInitialSection, sortRows } from "./lib/moralAtlas";
+import { codexSection, demonologySection, filterByQuery, nextSort, normalizeInitialSection, sortRows } from "./lib/moralAtlas";
 
 // The two embedded atlases (and the ~300 KB demonology article set behind the
 // first) load only when their section is opened.
@@ -1790,7 +1790,7 @@ function EmbeddedLoading({ label }) {
   );
 }
 
-function SectionPageContent({ tabId, searchable, query, view, openModal, openPrayer, onEmbeddedNavigate, embeddedInitialSection }) {
+function SectionPageContent({ tabId, searchable, query, view, openModal, openPrayer, onEmbeddedNavigate, embeddedInitialSection, onArticleChange }) {
   // Comparison-table rows are keyed by sin name; open that sin's full entry.
   const openSinByTitle = (row) => {
     const sin = sins.find((entry) => entry.title === row.sin);
@@ -1940,6 +1940,7 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
           embedded
           initialSection={embeddedInitialSection}
           onNavigate={onEmbeddedNavigate}
+          onArticleChange={onArticleChange}
         />
       </Suspense>
     );
@@ -2242,7 +2243,8 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
   // Allow deep-linking into a tab. Legacy routes map onto embedded sections.
   const normalizedInitial = normalizeInitialSection(initialSection, SECTION_LINKS);
   // Only used when there is no router (onNavigate) to put the section in the
-  // URL; with one, App remounts this component per ?section= value.
+  // URL; with one, App remounts this component per tab (every Demonology
+  // article shares the Demonology Atlas tab, so changing article does not).
   const [subPage, setSubPage] = useState(
     normalizedInitial.tab
   );
@@ -2328,6 +2330,19 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
       return;
     }
     onNavigate?.(portalId);
+  };
+
+  // The Demonology Atlas reports each article a visitor opens or closes, and
+  // the article goes into the URL (?section=naamah, or ?section=
+  // demonology-atlas for the overview) so it can be shared and Back/Forward
+  // move between articles. The Atlas handles its own scrolling, so the
+  // router is told not to jump to the top.
+  const changeDemonologyArticle = (articleId) => {
+    if (onNavigate) {
+      onNavigate("biblical", { section: demonologySection(articleId), scroll: false });
+      return;
+    }
+    setLocalChildSection(articleId || undefined);
   };
 
   const goHome = () => {
@@ -2438,6 +2453,7 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
               openPrayer={openPrayer}
               onEmbeddedNavigate={navigateEmbedded}
               embeddedInitialSection={onNavigate ? normalizedInitial.childSection : localChildSection}
+              onArticleChange={changeDemonologyArticle}
             />
           </section>
         </main>
