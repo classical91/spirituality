@@ -9,14 +9,16 @@
     "lint": "eslint .",
     "preview": "vite preview --host 0.0.0.0",
     "start": "node server.mjs",
-    "test": "node --test \"src/**/*.test.js\"",
-    "stamp-pages": "node scripts/pageUpdates.mjs"
+    "test": "node --test \"src/**/*.test.js\" \"server/**/*.test.mjs\"",
+    "stamp-pages": "node scripts/pageUpdates.mjs",
+    "seed:wisdom": "node scripts/seedWisdomTeachers.mjs"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
+    "pg": "^8.23.1",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "serve-handler": "^6.1.7"

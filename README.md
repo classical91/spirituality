@@ -308,6 +308,47 @@ under "Read from". That line is the whole difference between a reading and a
 horoscope, and it is what makes this endpoint checkable: the positions are in
 the response, and anyone with an ephemeris can see whether they are right.
 
+## Wisdom Teachers API
+
+The Wisdom Teachers are moving out of the code and into Postgres
+(plan: `docs/plans/wisdom-teachers-to-database.md`). This first step adds the
+database, the copy script and the API. **The page still renders the
+hard-coded data**; switching it to the API is the next step.
+
+| Route | What it does |
+|---|---|
+| `GET /api/wisdom/teachers` | Published cards in display order, plus `categories` and `categoryNotes`. No profiles. |
+| `GET /api/wisdom/teachers/:id` | `{ card, profile }` for one teacher, or 404. |
+| `GET /api/wisdom/search-text` | `{ id: lowercase text }` for the full-profile search. |
+| `PUT /api/wisdom/teachers/:id` | Admin. Create or replace a teacher; body `{ "card": {…}, "profile": {…} }`. Validated against the whole library; 422 lists the problems. |
+| `DELETE /api/wisdom/teachers/:id` | Admin. Hides the teacher; the row is kept. |
+
+Reads are cached for five minutes and carry an `ETag`. Writes need
+`Authorization: Bearer $ADMIN_TOKEN`; with `ADMIN_TOKEN` unset, every write is
+refused. Without `DATABASE_URL` (local dev, CI, or a database that does not
+answer at startup) the API serves `seed/wisdom-teachers.json` read-only, and
+writes answer 503.
+
+**Setting it up on Railway**
+
+1. Add a Postgres service to the project and give the web service its
+   `DATABASE_URL` (a variable reference to the Postgres service).
+2. Set `ADMIN_TOKEN` on the web service to a long random string.
+3. Copy the teachers in once: `railway run npm run seed:wisdom -- --db`.
+   The tables are created on first start or first seed.
+
+**The copy script** (`npm run seed:wisdom`) rewrites
+`seed/wisdom-teachers.json` from `src/data/wisdomTeachers.js` and
+`src/data/wisdomProfiles/`. With `-- --db` it also adds any teacher the
+database lacks, and never touches one it already has, so edits made through the
+API survive a rerun. `-- --db --overwrite` replaces every row with the code's
+copy and republishes hidden teachers. A test fails if the JSON file drifts from
+the code, so rerun the script after editing a teacher in code.
+
+**Tests**: `npm test` covers the API against the JSON backup. To also run the
+Postgres tests, point `TEST_DATABASE_URL` at a throwaway database (they drop
+and recreate the wisdom tables): `TEST_DATABASE_URL=postgres://… npm test`.
+
 ## Project structure
 
 ```

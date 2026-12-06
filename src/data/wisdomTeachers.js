@@ -1333,7 +1333,7 @@ const SHAPES = {
 
 /** Returns a list of problems with the teacher data. Exported so it can be
  *  called from a test or a console; run automatically in dev builds below. */
-export function validateTeachers(list = teachers) {
+export function validateTeachers(list = teachers, knownCategories = categories) {
   const problems = [];
   const seen = new Set();
   const ids = new Set(list.map((t) => t.id));
@@ -1349,7 +1349,7 @@ export function validateTeachers(list = teachers) {
       if (!t[field]) problems.push(`${label}: missing required field "${field}"`);
     }
 
-    if (!categories.includes(t.category)) {
+    if (!knownCategories.includes(t.category)) {
       problems.push(`${label}: category "${t.category}" is not in the categories list`);
     }
 
