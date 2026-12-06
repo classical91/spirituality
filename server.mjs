@@ -7,8 +7,9 @@
 // which would have drifted from this one the first time a prayer was added.
 //
 // So: the same static serving as before, with SPA fallback, plus a few
-// read-only endpoints. Nothing here writes or authenticates, and the daily
-// rotations are the same ones the home screen shows every visitor.
+// read-only endpoints. The daily rotations are the same ones the home screen
+// shows every visitor. The one exception is /api/wisdom/*, whose admin-only
+// PUT and DELETE edit the Wisdom Teachers (see server/wisdomRoutes.mjs).
 //
 // Today's Cosmic Theme is the one that is not public in that way. It is a
 // reading of today's sky against one particular natal chart, so it answers with
@@ -29,6 +30,8 @@ import {
   isDateKey, isTimeZone, resolveTransitForecast, zonedInstant,
 } from './src/lib/transitForecast.js';
 import { portalPath } from './src/lib/portalPath.js';
+import { createWisdomStore } from './server/wisdomStore.mjs';
+import { handleWisdomRequest } from './server/wisdomRoutes.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const distPath = join(__dirname, 'dist');
@@ -407,6 +410,11 @@ const serveCompressed = async (request, response, pathname) => {
   return true;
 };
 
+// The Wisdom Teachers, from Postgres when DATABASE_URL is set and from the
+// read-only seed/wisdom-teachers.json backup otherwise. Writes need ADMIN_TOKEN.
+const wisdomStore = createWisdomStore({ databaseUrl: process.env.DATABASE_URL });
+const wisdomOptions = { store: wisdomStore, adminToken: process.env.ADMIN_TOKEN?.trim() || '' };
+
 const server = createServer((request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
 
@@ -429,6 +437,8 @@ const server = createServer((request, response) => {
     handleTransits(request, response, url);
     return;
   }
+
+  if (handleWisdomRequest(request, response, url, wisdomOptions)) return;
 
   if (url.pathname.startsWith('/api/')) {
     sendJson(response, 404, { error: 'not_found', message: 'That API route does not exist.' });
@@ -466,6 +476,9 @@ const serveStatic = (request, response) => (
 
 server.listen(port, () => {
   console.log(`Sacred Pathways listening on port ${port}`);
+  wisdomStore.ready
+    .then(() => console.log(`Wisdom teachers served from ${wisdomStore.kind === 'postgres' ? 'Postgres' : 'the seed backup (read-only)'}.`))
+    .catch((error) => console.error('Wisdom store failed to start:', error));
   if (!natalChart) {
     console.warn(`Sacred Pathways: no NATAL_CHART set (${natalChartError}) — `
       + '/api/cosmic will answer with no theme and say so.');

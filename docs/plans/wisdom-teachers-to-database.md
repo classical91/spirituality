@@ -2,6 +2,20 @@
 
 **Repo:** `classical91/spirituality` · **Live page:** `/wisdom/teachers` · **Host:** Railway
 
+## Status
+
+- **Done (PR #231):** Steps 1–3 and the backend half of Step 5: the database
+  store (`server/wisdomStore.mjs`), the copy script
+  (`scripts/seedWisdomTeachers.mjs`, `seed/wisdom-teachers.json`), the API
+  (`server/wisdomRoutes.mjs`, wired into `server.mjs`) and its tests
+  (`server/wisdom.test.mjs`). Admin auth is a bearer `ADMIN_TOKEN` only, with no
+  cookie session yet. Deviation from the plan below: rerunning the seed with
+  `--db` only adds missing teachers and never overwrites edits; `--overwrite`
+  replaces everything.
+- **Still to do:** Step 0 (check the live deploy), the Railway setup (add
+  Postgres, set `DATABASE_URL` and `ADMIN_TOKEN`, run the seed), and Step 4,
+  switching the page to the API and deleting the hard-coded data.
+
 ## Goal
 
 Today all 53 Wisdom Teacher cards are hard-coded in the frontend bundle. Adding or
