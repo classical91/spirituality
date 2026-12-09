@@ -6,6 +6,7 @@ import { GOETIA_SPIRITS } from './data/goetia';
 import { codexEntries } from './data/infernalCodex';
 import { searchEntries, foldText } from './lib/demonologySearch';
 import { nextSort, sortRows } from './lib/moralAtlas';
+import { archaeoLinksFor } from './lib/archaeo';
 import './DemonologyAtlas.css';
 
 // Quick lookup by id, for related-concept cross-links.
@@ -232,6 +233,7 @@ function DetailPanel({ entry, onSelect, onOpenCodex }) {
     .map((id) => BY_ID[id])
     .filter(Boolean);
   const codexId = CODEX_BY_ARTICLE[entry.id];
+  const archaeo = archaeoLinksFor(entry.id);
   const facts = [
     entry.classification && { label: 'Classification', value: entry.classification },
     entry.traditionGroups?.length && { label: 'Tradition', value: entry.traditionGroups.join(' · ') },
@@ -351,6 +353,31 @@ function DetailPanel({ entry, onSelect, onOpenCodex }) {
                 </button>
               ))}
             </div>
+          </Section>
+        )}
+
+        {archaeo.length > 0 && (
+          <Section title="In Archaeo">
+            <p className="dm-assoc-lead">
+              Texts, figures and sites in the Archaeo explorer that connect to this article, each with how
+              they are related and where that comes from.
+            </p>
+            <ul className="dm-archaeo">
+              {archaeo.map((link) => (
+                <li key={link.entry} className="dm-archaeo-item" data-archaeo-entry={link.entry}>
+                  <div className="dm-archaeo-head">
+                    <span className="dm-archaeo-label">{link.label}</span>
+                    <a className="dm-archaeo-link" href={link.href}>{link.title}</a>
+                    <span className="dm-archaeo-type">{link.type}</span>
+                  </div>
+                  <p className="dm-archaeo-why">{link.why}</p>
+                  <p className="dm-archaeo-source">
+                    Source:{' '}
+                    <a href={link.source.url} target="_blank" rel="noopener noreferrer">{link.source.label}</a>
+                  </p>
+                </li>
+              ))}
+            </ul>
           </Section>
         )}
 
