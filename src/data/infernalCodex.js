@@ -804,3 +804,44 @@ export const CODEX_STATS = {
 export function inCodexCategory(entry, category) {
   return entry.category === category || (entry.alsoIn || []).includes(category);
 }
+
+// Goetic spirits: whether Weyer's "Pseudomonarchia Daemonum" (1577) already
+// lists them (all but the four the Goetia adds).
+const WEYER_BY_ID = new Map(GOETIA_SPIRITS.map((s) => [s.id, s.weyer !== false]));
+
+/**
+ * The textual source the Codex itself documents for a card, or '' when it
+ * documents none. Only the Goetic spirits carry one here; every other card's
+ * sources are listed in its Demonology Atlas article (`entry.article`).
+ */
+export function documentedSource(entry) {
+  if (!entry.goetia) return '';
+  const weyer = WEYER_BY_ID.get(entry.id)
+    ? 'Weyer, "Pseudomonarchia Daemonum" (1577)'
+    : 'not in Weyer\'s "Pseudomonarchia Daemonum" (1577)';
+  return `Ars Goetia, spirit ${entry.goetia.n} (Mathers & Crowley ed., 1904); ${weyer}`;
+}
+
+// Goetic spirits keep their grimoire order inside the Ars Goetia group, with
+// the catalogue card first.
+function groupOrder(category, entries) {
+  if (category !== 'Ars Goetia') return entries;
+  return [...entries].sort((a, b) => (a.goetia?.n ?? 0) - (b.goetia?.n ?? 0));
+}
+
+/**
+ * Group filtered entries for display, in CODEX_CATEGORIES order. With a
+ * category filter on (`activeCategory` other than 'All'), every entry passed
+ * in belongs to that category — some only through `alsoIn`, like Asmodeus
+ * under Ars Goetia — so they form one group. Grouping them under their own
+ * category as well showed those entries twice.
+ */
+export function groupCodexEntries(entries, activeCategory = 'All') {
+  if (activeCategory !== 'All') {
+    return entries.length ? [{ name: activeCategory, entries: groupOrder(activeCategory, entries) }] : [];
+  }
+  return CODEX_CATEGORIES.map((cat) => ({
+    name: cat,
+    entries: groupOrder(cat, entries.filter((e) => e.category === cat)),
+  })).filter((g) => g.entries.length > 0);
+}

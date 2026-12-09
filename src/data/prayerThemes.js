@@ -1,3 +1,7 @@
+// `scripture` is set only where the theme is itself a scripture phrase or list
+// (the Beatitudes, the fruits of the Spirit, Philippians 4:7). Other themes
+// have no single source verse, so the reference table leaves them blank
+// rather than guessing one.
 export const prayerThemesCategories = [
   {
     id: "psalms",
@@ -21,14 +25,14 @@ export const prayerThemesCategories = [
     description: "Eight blessings from the Sermon on the Mount, each revealing the character of kingdom citizens and opening a window into God's upside-down economy.",
     tone: "gold",
     themes: [
-      { title: "Poor in Spirit", description: "The open-handed poverty that receives the kingdom." },
-      { title: "Those Who Mourn", description: "Grief that does not pretend, met by the God who comforts." },
-      { title: "The Meek", description: "Strength under authority that does not need to prove itself." },
-      { title: "Hunger for Righteousness", description: "Holy ache for things to be made right — in me first." },
-      { title: "The Merciful", description: "Giving what you have received — without calculation." },
-      { title: "Pure in Heart", description: "Undivided motivation that sees God clearly." },
-      { title: "Peacemakers", description: "Active reconciliation that earns the name 'children of God.'" },
-      { title: "Persecuted for Righteousness", description: "Faithfulness that holds when it costs something real." },
+      { title: "Poor in Spirit", scripture: "Matthew 5:3", description: "The open-handed poverty that receives the kingdom." },
+      { title: "Those Who Mourn", scripture: "Matthew 5:4", description: "Grief that does not pretend, met by the God who comforts." },
+      { title: "The Meek", scripture: "Matthew 5:5", description: "Strength under authority that does not need to prove itself." },
+      { title: "Hunger for Righteousness", scripture: "Matthew 5:6", description: "Holy ache for things to be made right — in me first." },
+      { title: "The Merciful", scripture: "Matthew 5:7", description: "Giving what you have received — without calculation." },
+      { title: "Pure in Heart", scripture: "Matthew 5:8", description: "Undivided motivation that sees God clearly." },
+      { title: "Peacemakers", scripture: "Matthew 5:9", description: "Active reconciliation that earns the name 'children of God.'" },
+      { title: "Persecuted for Righteousness", scripture: "Matthew 5:10", description: "Faithfulness that holds when it costs something real." },
     ],
   },
   {
@@ -38,15 +42,15 @@ export const prayerThemesCategories = [
     description: "Nine qualities describing the character of a life shaped by the Holy Spirit — not manufactured by effort but grown through surrender.",
     tone: "green",
     themes: [
-      { title: "Love", description: "Unconditional giving that holds on when it costs." },
-      { title: "Joy", description: "Deep settled goodness underneath sorrow, not dependent on outcomes." },
-      { title: "Peace", description: "The presence that guards heart and mind beyond circumstances." },
-      { title: "Patience", description: "Strength that holds tension without discharging it prematurely." },
-      { title: "Kindness", description: "Practical love that notices and acts on what others need." },
-      { title: "Goodness", description: "Genuine virtue that flows from encounter with God." },
-      { title: "Faithfulness", description: "Reliable love in small unseen moments, day after day." },
-      { title: "Gentleness", description: "Power that has learned how to hold what is fragile." },
-      { title: "Self-Control", description: "Freedom from compulsion that chooses what is good." },
+      { title: "Love", scripture: "Galatians 5:22–23", description: "Unconditional giving that holds on when it costs." },
+      { title: "Joy", scripture: "Galatians 5:22–23", description: "Deep settled goodness underneath sorrow, not dependent on outcomes." },
+      { title: "Peace", scripture: "Galatians 5:22–23", description: "The presence that guards heart and mind beyond circumstances." },
+      { title: "Patience", scripture: "Galatians 5:22–23", description: "Strength that holds tension without discharging it prematurely." },
+      { title: "Kindness", scripture: "Galatians 5:22–23", description: "Practical love that notices and acts on what others need." },
+      { title: "Goodness", scripture: "Galatians 5:22–23", description: "Genuine virtue that flows from encounter with God." },
+      { title: "Faithfulness", scripture: "Galatians 5:22–23", description: "Reliable love in small unseen moments, day after day." },
+      { title: "Gentleness", scripture: "Galatians 5:22–23", description: "Power that has learned how to hold what is fragile." },
+      { title: "Self-Control", scripture: "Galatians 5:22–23", description: "Freedom from compulsion that chooses what is good." },
     ],
   },
   {
@@ -89,7 +93,7 @@ export const prayerThemesCategories = [
       { title: "Faith Without Fear", description: "Confidence in God's presence when fear would have its own way." },
       { title: "Trust Over Control", description: "Releasing what we cannot manage into the hands of the One who can." },
       { title: "Obedience With Ease", description: "Following God's lead without resistance, because love is the soil." },
-      { title: "Peace That Passes Understanding", description: "Calm beyond circumstance — not the absence of trouble but the presence of God." },
+      { title: "Peace That Passes Understanding", scripture: "Philippians 4:7", description: "Calm beyond circumstance — not the absence of trouble but the presence of God." },
       { title: "Guidance & Discernment", description: "Wisdom for the path; the ability to tell God's voice from our own." },
       { title: "Patience & Timing", description: "Waiting in God's season when our timing argues for now." },
       { title: "Surrender With Strength", description: "Yielding without losing self — the strongest act of trust." },

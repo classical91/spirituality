@@ -476,3 +476,13 @@ h2.ic-group-name { margin: 0; }
   .ic-grid { grid-template-columns: 1fr; }
   .ic-stat { flex-basis: 44%; }
 }
+
+/* ── Table view ─────────────────────────────────────────────── */
+.ic-table .rt { --rt-accent: #fde68a; }
+.ic-root-embedded [id^="ic-row-"] { scroll-margin-top: 8rem; }
+.ic-table-detail .ic-detail { margin-top: 0.6rem; }
+.ic-table-detail .ic-card-explain { margin-bottom: 0; }
+.ic-table-detail .ic-card-actions { margin-top: 0.75rem; }
+/* Table view drops the entity index; minmax(0, …) keeps a wide table
+   scrolling inside its own frame instead of widening the page. */
+.ic-layout.ic-layout-table { grid-template-columns: minmax(0, 1fr); }

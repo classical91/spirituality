@@ -868,3 +868,46 @@ ol.dm-timeline { list-style: none; margin: 0 0 0 0.4rem; }
   .dm-facet { flex: 1 1 40%; }
   .dm-facet-select { max-width: none; width: 100%; }
 }
+
+/* ── Timeline view toggle + table filters ─────────────────── */
+.dm-intro-card .rt { --rt-accent: #fda4af; }
+.dm-timeline-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.9rem;
+}
+.dm-view-toggle { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.dm-timeline-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 0.9rem; }
+@media (max-width: 600px) {
+  .dm-timeline-filters { width: 100%; }
+  .dm-timeline-filters .dm-facet { flex: 1 1 40%; }
+}
+.dm-intro-card .rt-table td:first-child { min-width: 8.5rem; }
+
+/* CSV export beside the Goetia filter and above the comparison table. */
+.dm-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.7rem;
+}
+.dm-table-tools .dm-goetia-filter { flex: 1 1 14rem; margin-bottom: 0; }
+.dm-table-tools-end { justify-content: flex-end; }
+.dm-export {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #f1eeff;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(196, 181, 253, 0.22);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  cursor: pointer;
+}
+.dm-export:hover:not(:disabled) { border-color: #fda4af; color: #fda4af; }
+.dm-export:disabled { opacity: 0.45; cursor: default; }
+.dm-export:focus-visible { outline: 2px solid #fda4af; outline-offset: 2px; }

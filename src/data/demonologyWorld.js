@@ -293,7 +293,7 @@ export const worldEntries = [
     ],
     interpretations: 'Trevor Ling compared Māra with the Christian Satan and argued for important differences; Michael Nichols traces how Māra\'s image changed across Buddhist history. Many modern teachers read Māra psychologically as the voice of doubt and craving.',
     related: ['temptation', 'demons-south-asia', 'asuras', 'inner-temptation', 'logismoi', 'satan'],
-    reading: ['Saṃyutta Nikāya 4 (Mārasaṃyutta)', 'Sutta Nipāta 3.2 (Padhāna Sutta)', 'Aśvaghoṣa, "Buddhacarita" 13', 'Trevor Ling, "Buddhism and the Mythology of Evil" (1962)', 'Michael D. Nichols, "Malleable Māra: Transformations of a Buddhist Symbol of Evil" (2019)'],
+    reading: ['Saṃyutta Nikāya 4 (Mārasaṃyutta)', 'Sutta Nipāta 3.2 (Padhāna Sutta)', 'Aśvaghoṣa, "Buddhacarita" 13', 'Kalpa Sūtra (the life of Mahāvīra)', 'Trevor Ling, "Buddhism and the Mythology of Evil" (1962)', 'Michael D. Nichols, "Malleable Māra: Transformations of a Buddhist Symbol of Evil" (2019)'],
     note: 'Māra is often called "the Buddhist Satan," but he tempts toward continued rebirth, not toward rebellion against a creator.',
   },
   {
@@ -322,7 +322,7 @@ export const worldEntries = [
     ],
     interpretations: 'Scholars debate whether the deva/asura split reflects an ancient Indo-Iranian religious divergence (in Iran the daēvas became demons and ahura was exalted). Doniger shows how Hindu myth makes evil a necessary part of cosmic order.',
     related: ['demons-south-asia', 'mara', 'rakshasas', 'gods-reinterpreted', 'envy'],
-    reading: ['Śatapatha Brāhmaṇa 5.1.1.1', 'Bhāgavata Purāṇa, Book 8 (the churning of the ocean)', 'Wendy Doniger O\'Flaherty, "The Origins of Evil in Hindu Mythology" (1976)', 'Padmanabh S. Jaini, "The Jaina Path of Purification" (1979)'],
+    reading: ['Śatapatha Brāhmaṇa 5.1.1.1', 'Bhāgavata Purāṇa, Book 8 (the churning of the ocean)', 'Umāsvāti, "Tattvārtha Sūtra," ch. 4 (the classes of gods)', 'Wendy Doniger O\'Flaherty, "The Origins of Evil in Hindu Mythology" (1976)', 'Padmanabh S. Jaini, "The Jaina Path of Purification" (1979)'],
     note: 'Translating asura as "demon" hides a long history in which the word meant "lord."',
   },
   {
@@ -351,7 +351,7 @@ export const worldEntries = [
     ],
     interpretations: 'Some modern readers have argued that rākṣasas encode memories of conflict with other peoples; scholars treat such readings with caution. Political and Dravidian-movement rereadings of Rāvaṇa show how contested the figure remains.',
     related: ['demons-south-asia', 'asuras', 'pretas', 'mara', 'demons-southeast-asia'],
-    reading: ['Rigveda 7.104', 'Vālmīki, "Rāmāyaṇa," trans. Robert P. Goldman et al. (Princeton, 1984–2017)', 'Vimalasūri, "Paümacariya"', 'Paula Richman, ed., "Many Rāmāyaṇas" (1991)'],
+    reading: ['Rigveda 7.104', 'Vālmīki, "Rāmāyaṇa," trans. Robert P. Goldman et al. (Princeton, 1984–2017)', 'Vimalasūri, "Paümacariya"', 'Umāsvāti, "Tattvārtha Sūtra," ch. 4 (the classes of gods)', 'Paula Richman, ed., "Many Rāmāyaṇas" (1991)'],
     note: 'The Rāmāyaṇa tradition is many traditions; the moral picture of rākṣasas shifts with each retelling.',
   },
   {
@@ -380,7 +380,7 @@ export const worldEntries = [
     ],
     interpretations: 'Teiser shows how the preta became central to Chinese family religion; psychologically minded teachers use the hungry ghost as an image of addiction.',
     related: ['chinese-hungry-ghosts', 'demons-south-asia', 'mara', 'greed', 'gluttony'],
-    reading: ['Petavatthu (Khuddaka Nikāya)', 'Tirokuḍḍa Sutta (Khuddakapāṭha 7)', 'Garuḍa Purāṇa, Preta-khaṇḍa', 'Stephen F. Teiser, "The Ghost Festival in Medieval China" (1988)'],
+    reading: ['Petavatthu (Khuddaka Nikāya)', 'Tirokuḍḍa Sutta (Khuddakapāṭha 7)', 'Garuḍa Purāṇa, Preta-khaṇḍa', 'Umāsvāti, "Tattvārtha Sūtra" (the four destinies; ch. 4, the classes of gods)', 'Stephen F. Teiser, "The Ghost Festival in Medieval China" (1988)'],
     note: 'Pretas are the unhappy dead, owed compassion and offerings — not demonic enemies.',
   },
 

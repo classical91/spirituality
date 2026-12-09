@@ -1,11 +1,13 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { demons, DEMON_FILTERS } from './data/demonology';
 import { SOURCE_LAYERS, TIMELINE_TRACKS } from './data/demonologyTaxonomy';
-import { DEMONOLOGY_TIMELINE, COMPARISON_IDS } from './data/demonologyTimeline';
+import { DEMONOLOGY_TIMELINE, COMPARISON_IDS, TIMELINE_PERIODS, timelinePeriod } from './data/demonologyTimeline';
 import { GOETIA_SPIRITS } from './data/goetia';
 import { codexEntries } from './data/infernalCodex';
 import { searchEntries, foldText } from './lib/demonologySearch';
-import { nextSort, sortRows } from './lib/moralAtlas';
+import { useSortedRows } from './hooks/useSortedRows';
+import ReferenceTable from './components/ReferenceTable';
+import CsvExportButton from './components/CsvExportButton';
 import './DemonologyAtlas.css';
 
 // Quick lookup by id, for related-concept cross-links.
@@ -71,6 +73,16 @@ const GOETIA_COLUMNS = [
   { key: 'rank', label: 'Rank', value: (s) => s.rank },
   { key: 'offices', label: 'Attributed offices (grimoire claim)', value: (s) => s.offices },
 ];
+// The CSV adds what the table shows only as sub-lines or in the Codex.
+const GOETIA_EXPORT_COLUMNS = [
+  GOETIA_COLUMNS[0],
+  GOETIA_COLUMNS[1],
+  { key: 'aliases', label: 'Variant spellings', value: (s) => s.aliases },
+  GOETIA_COLUMNS[2],
+  { key: 'appearance', label: 'Appearance (grimoire claim)', value: (s) => s.appearance },
+  GOETIA_COLUMNS[3],
+  { key: 'weyer', label: 'In Weyer\'s Pseudomonarchia Daemonum (1577)', value: (s) => (s.weyer === false ? 'No' : 'Yes') },
+];
 
 function SearchIcon() {
   return (
@@ -94,16 +106,6 @@ function SortableHeader({ column, sort, onSort }) {
       </button>
     </th>
   );
-}
-
-function useSortedRows(rows, columns) {
-  const [sort, setSort] = useState(null);
-  const sorted = useMemo(() => {
-    if (!sort) return rows;
-    const column = columns.find((c) => c.key === sort.key);
-    return sortRows(rows, column.value, sort.direction);
-  }, [rows, columns, sort]);
-  return [sorted, sort, (key) => setSort((prev) => nextSort(prev, key))];
 }
 
 function EntryCard({ entry, isActive, onClick }) {
@@ -181,16 +183,19 @@ function GoetiaTable({ onSelect, onOpenCodex }) {
         record of the text, not a statement about any real being. Names with a full article open it;
         the rest open their Codex card.
       </p>
-      <label className="dm-goetia-filter">
-        <span className="dm-visually-hidden">Filter the 72 spirits</span>
-        <input
-          type="search"
-          className="dm-search dm-search-small"
-          placeholder="Filter by name, rank or office…"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
-      </label>
+      <div className="dm-table-tools">
+        <label className="dm-goetia-filter">
+          <span className="dm-visually-hidden">Filter the 72 spirits</span>
+          <input
+            type="search"
+            className="dm-search dm-search-small"
+            placeholder="Filter by name, rank or office…"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        </label>
+        <CsvExportButton name="Ars Goetia — the 72 spirits" columns={GOETIA_EXPORT_COLUMNS} rows={sorted} className="dm-export" />
+      </div>
       <div className="dm-table-wrap" tabIndex={0} role="region" aria-label="The 72 spirits of the Ars Goetia — scroll sideways for more">
         <table className="dm-table dm-table-goetia">
           <caption className="dm-visually-hidden">The 72 spirits of the Ars Goetia ({rows.length} shown)</caption>
@@ -408,9 +413,113 @@ function TimelineLanes({ onSelect }) {
   );
 }
 
+// Every timeline row in date order (ties keep their track order), for the
+// table view.
+const TIMELINE_ROWS = [...DEMONOLOGY_TIMELINE].sort((a, b) => a.start - b.start);
+const timelineRowKey = (t) => `${t.track}|${t.start}|${t.era}`;
+
+function timelineColumns(onSelect) {
+  return [
+    { key: 'era', label: 'Period', value: (t) => t.era, sortValue: (t) => t.start, primary: true },
+    { key: 'track', label: 'Tradition / region', value: (t) => t.track },
+    { key: 'source', label: 'Source', value: (t) => t.source },
+    { key: 'layer', label: 'Source type', value: (t) => SOURCE_LAYERS[t.layer] },
+    { key: 'text', label: 'Development', value: (t) => t.text },
+    {
+      key: 'links',
+      label: 'Linked articles',
+      sortable: false,
+      value: (t) => (t.links || []).filter((id) => BY_ID[id]).map((id) => BY_ID[id].name),
+      render: (t) => (
+        <span className="rt-links">
+          {(t.links || []).filter((id) => BY_ID[id]).map((id) => (
+            <button key={id} type="button" className="rt-link" onClick={() => onSelect(id)}>
+              {BY_ID[id].name}
+            </button>
+          ))}
+        </span>
+      ),
+    },
+    { key: 'start', label: 'Approximate start year (negative = BCE)', exportOnly: true, value: (t) => t.start },
+  ];
+}
+
+const DEFAULT_TIMELINE = { view: 'lanes', track: '', period: '' };
+
+function TimelineSection({ onSelect, timeline, onTimelineChange }) {
+  const { view, track, period } = timeline;
+  const set = (patch) => onTimelineChange({ ...timeline, ...patch });
+  const columns = useMemo(() => timelineColumns(onSelect), [onSelect]);
+  const rows = useMemo(
+    () =>
+      TIMELINE_ROWS.filter(
+        (t) => (!track || t.track === track) && (!period || timelinePeriod(t.start) === period)
+      ),
+    [track, period]
+  );
+  const filtered = Boolean(track || period);
+
+  return (
+    <>
+      <div className="dm-timeline-controls">
+        <div className="dm-view-toggle" role="group" aria-label="Show the timeline as">
+          {[
+            { id: 'lanes', label: 'Parallel lanes' },
+            { id: 'table', label: 'Table' },
+          ].map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={`dm-chip ${view === option.id ? 'active' : ''}`}
+              aria-pressed={view === option.id}
+              onClick={() => set({ view: option.id })}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        {view === 'table' && (
+          <div className="dm-timeline-filters" role="group" aria-label="Filter the timeline table">
+            <FacetSelect id="dm-tl-track" label="Tradition" value={track} options={TIMELINE_TRACKS} onChange={(v) => set({ track: v })} />
+            <label className="dm-facet" htmlFor="dm-tl-period">
+              <span className="dm-facet-label">Period</span>
+              <select id="dm-tl-period" className="dm-facet-select" value={period} onChange={(e) => set({ period: e.target.value })}>
+                <option value="">Any</option>
+                {TIMELINE_PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </select>
+            </label>
+            {filtered && (
+              <button type="button" className="dm-chip dm-facet-clear" onClick={() => set({ track: '', period: '' })}>
+                Reset filters
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {view === 'table' ? (
+        <ReferenceTable
+          caption="Demonology timeline, in date order"
+          columns={columns}
+          rows={rows}
+          rowKey={timelineRowKey}
+          exportName="Demonology timeline"
+          emptyMessage="No timeline rows match that tradition and period."
+          note="Rows are in date order across all traditions. Sitting side by side does not mean one tradition borrowed from or grew out of another; any such link is stated in the row itself. Dates are approximate."
+        />
+      ) : (
+        <TimelineLanes onSelect={onSelect} />
+      )}
+    </>
+  );
+}
+
 function EntityComparison({ onSelect }) {
   const [sorted, sort, onSort] = useSortedRows(COMPARE_ROWS, COMPARE_COLUMNS);
   return (
+    <>
+    <div className="dm-table-tools dm-table-tools-end">
+      <CsvExportButton name="Demonology entity comparison" columns={COMPARE_COLUMNS} rows={sorted} className="dm-export" />
+    </div>
     <div className="dm-table-wrap" tabIndex={0} role="region" aria-label="Entity comparison table — scroll sideways for more">
       <table className="dm-table">
         <caption className="dm-visually-hidden">Entities compared by tradition, classification and traditional associations</caption>
@@ -433,10 +542,11 @@ function EntityComparison({ onSelect }) {
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
-function IntroPanel({ onSelect }) {
+function IntroPanel({ onSelect, timeline, onTimelineChange }) {
   return (
     <div className="dm-intro">
       <div className="dm-intro-card">
@@ -456,9 +566,10 @@ function IntroPanel({ onSelect }) {
         <p className="dm-intro-lead">
           Each lane is a separate tradition running side by side. Dates are approximate, and nothing
           here implies that one tradition descends from another — Japanese yōkai or Buddhist Māra did not
-          grow out of European demonology.
+          grow out of European demonology. The table lists the same rows in date order, with the source
+          each one rests on.
         </p>
-        <TimelineLanes onSelect={onSelect} />
+        <TimelineSection onSelect={onSelect} timeline={timeline} onTimelineChange={onTimelineChange} />
       </div>
 
       <div className="dm-intro-card">
@@ -523,6 +634,8 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
   const [tradition, setTradition] = useState('');
   const [classification, setClassification] = useState('');
   const [theme, setTheme] = useState('');
+  // Timeline view (lanes or table) and its table filters.
+  const [timeline, setTimeline] = useState(DEFAULT_TIMELINE);
   // Mobile-only: the topic index is collapsed behind a toggle so readers
   // don't have to scroll past ~100 links to reach the content.
   const [navOpen, setNavOpen] = useState(false);
@@ -547,12 +660,16 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
     }
   }
 
-  // Report the visitor's own selections so the host can put them in the URL.
-  // A change that came from the URL already matches it, so it is not
-  // reported back, and the host's router ignores a URL it is already on.
-  useEffect(() => {
-    if (onArticleChange && activeId !== urlArticle) onArticleChange(activeId);
-  }, [activeId, urlArticle, onArticleChange]);
+  // A visitor's own selection (or closing the article by searching or
+  // filtering): show it and report it to the host, which puts it in the URL,
+  // in the same event. Reporting from an effect after the render raced a quick
+  // Back: when Back landed before the effect had run, the effect re-pushed the
+  // article the visitor had just left. Changes that come from the URL go
+  // through the block above and are never reported back.
+  const selectArticle = (id) => {
+    setActiveId(id);
+    if (onArticleChange && id !== activeId) onArticleChange(id);
+  };
 
   const facetsActive = Boolean(tradition || classification || theme);
 
@@ -572,14 +689,14 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
   const activeEntry = activeId ? BY_ID[activeId] : null;
 
   const handleSelect = (id) => {
-    setActiveId((prev) => (prev === id ? null : id));
+    selectArticle(activeId === id ? null : id);
     setNavOpen(false);
     requestScroll();
   };
 
   // From an intro table or timeline: always open (never toggle closed).
   const openEntry = (id) => {
-    setActiveId(id);
+    selectArticle(id);
     setNavOpen(false);
     requestScroll();
   };
@@ -590,7 +707,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
     setTradition('');
     setClassification('');
     setTheme('');
-    setActiveId(null);
+    selectArticle(null);
   };
 
   // Scroll after the re-render so the collapsed index doesn't throw off the
@@ -656,7 +773,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setActiveId(null);
+              selectArticle(null);
             }}
           />
         </div>
@@ -672,7 +789,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
             aria-pressed={activeFilter === f}
             onClick={() => {
               setActiveFilter(f);
-              setActiveId(null);
+              selectArticle(null);
             }}
           >
             {f}
@@ -682,9 +799,9 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
 
       {/* Facet refinements */}
       <div className="dm-facets" role="group" aria-label="Refine by tradition, classification or association">
-        <FacetSelect id="dm-facet-tradition" label="Tradition" value={tradition} options={TRADITION_OPTIONS} onChange={(v) => { setTradition(v); setActiveId(null); }} />
-        <FacetSelect id="dm-facet-class" label="Classification" value={classification} options={CLASS_OPTIONS} onChange={(v) => { setClassification(v); setActiveId(null); }} />
-        <FacetSelect id="dm-facet-theme" label="Association" value={theme} options={THEME_OPTIONS} onChange={(v) => { setTheme(v); setActiveId(null); }} />
+        <FacetSelect id="dm-facet-tradition" label="Tradition" value={tradition} options={TRADITION_OPTIONS} onChange={(v) => { setTradition(v); selectArticle(null); }} />
+        <FacetSelect id="dm-facet-class" label="Classification" value={classification} options={CLASS_OPTIONS} onChange={(v) => { setClassification(v); selectArticle(null); }} />
+        <FacetSelect id="dm-facet-theme" label="Association" value={theme} options={THEME_OPTIONS} onChange={(v) => { setTheme(v); selectArticle(null); }} />
         {facetsActive && (
           <button type="button" className="dm-chip dm-facet-clear" onClick={clearFacets}>Clear</button>
         )}
@@ -736,7 +853,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
             <DetailPanel entry={activeEntry} onSelect={handleSelect} onOpenCodex={openCodex} />
           ) : (
             <>
-              {showIntro && <IntroPanel onSelect={openEntry} />}
+              {showIntro && <IntroPanel onSelect={openEntry} timeline={timeline} onTimelineChange={setTimeline} />}
               <div className="dm-grid">
                 {visible.length === 0 ? (
                   <div className="dm-empty">

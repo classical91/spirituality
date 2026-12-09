@@ -31,7 +31,7 @@ Sacred Pathways is an interactive, browser-based reflection toolkit built with V
 | Path | Portal | What it's for |
 |------|--------|----------------|
 | `/topics` | **Spiritual Topics & Dictionary** | A searchable concept library — definitions, comparisons ("contentment vs fulfillment"), practices, and reflection questions for spiritual, emotional, relationship, and self-concept terms. Acts as an index and navigation layer that links out to the deeper portals rather than duplicating them. |
-| `/sacred-moral-atlas` | **Sacred Moral & Mythic Atlas** | Biblical foundations, Ten Commandments, seven deadly sins, antidote virtues, Dante's Inferno, angelology, demonology, and the Infernal & Mythic Codex. Every section has its own URL (`?section=<id>`, e.g. `virtues`), and the list sections and comparison maps switch between cards and a sortable table. (Legacy `/biblical`, `/angelology`, `/demonology`, `/infernal-codex` redirect here.) |
+| `/sacred-moral-atlas` | **Sacred Moral & Mythic Atlas** | Biblical foundations, Ten Commandments, seven deadly sins, antidote virtues, Dante's Inferno, angelology, demonology, and the Infernal & Mythic Codex. Every section has its own URL (`?section=<id>`, e.g. `virtues`), and so does every Demonology Atlas article (`?section=<article-id>`, e.g. `samael`) and Codex card (`?section=codex-<id>`). The list sections, the Infernal Codex, Angelology, Prayer Themes and the demonology timeline switch between cards (or lanes) and a sortable table, and every table exports the rows it is showing as CSV. (Legacy `/biblical`, `/angelology`, `/demonology`, `/infernal-codex` redirect here.) |
 | `/wisdom` | **Wisdom Atlas** | Spiritual teachers and inner-work traditions — Neville Goddard, Joseph Murphy, Florence Scovel Shinn, Emmet Fox, Thomas Troward, Ernest Holmes, Abdullah, Carl Jung, Alan Watts, Michael Singer, Joe Dispenza — plus the esoteric Ascended Masters library. (Legacy `/frameworks` redirects here.) |
 
 **Symbolic Systems**
@@ -85,6 +85,17 @@ invariants that break navigation silently — daily rotation coverage, portal
 paths, and the `?section=` routing contracts the portals depend on. They are
 plain Node tests over the data and `src/lib` modules, with no DOM or renderer.
 
+```bash
+npm run test:e2e   # Playwright browser tests (e2e/), Sacred Moral Atlas only
+```
+
+The browser tests cover the Sacred Moral Atlas's tables, dialogs, article URLs,
+Back/Forward and CSV export at a 390px phone, a tablet and a desktop viewport.
+They build the app and serve it with `vite preview` themselves. `@playwright/test`
+is pinned to the version whose Chromium build the cloud sessions have
+preinstalled; anywhere else, run `npx playwright install chromium` once first.
+They are not in CI yet — see below.
+
 ## Page dates
 
 Every page ends with **Last updated** and a date. The dates live in
@@ -106,7 +117,7 @@ rebuilds every date from git history, given a full clone.
 
 ## Continuous integration
 
-GitHub Actions runs `npm ci`, `npm run lint`, `npm test`, and `npm run build` on every push to `main` and every pull request — see `.github/workflows/ci.yml`. A red test fails the build, so a change that breaks a routing or data invariant cannot merge green.
+GitHub Actions runs `npm ci`, `npm run lint`, `npm test`, and `npm run build` on every push to `main` and every pull request — see `.github/workflows/ci.yml`. The Playwright suite (`npm run test:e2e`) is not part of CI yet: it has run reliably in the cloud development environment but not yet on GitHub's runners, which would also need a `npx playwright install --with-deps chromium` step. A red test fails the build, so a change that breaks a routing or data invariant cannot merge green.
 
 ## Deployment
 

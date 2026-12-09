@@ -4,9 +4,14 @@ import {
   CODEX_CATEGORIES,
   CODEX_TYPES,
   CODEX_STATS,
+  documentedSource,
+  groupCodexEntries,
   inCodexCategory,
 } from './data/infernalCodex';
 import { foldText, indexLetter, searchEntries } from './lib/demonologySearch';
+import { readJSON, writeJSON } from './lib/storage';
+import { visibleRowElement } from './lib/visibleElement';
+import ReferenceTable from './components/ReferenceTable';
 import './InfernalCodex.css';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -23,11 +28,52 @@ const INDEX_ENTRIES = [...codexEntries].sort((a, b) =>
   foldText(a.name).localeCompare(foldText(b.name))
 );
 
-// Goetic spirits keep their grimoire order inside the Ars Goetia group, with
-// the catalogue card first.
-function groupOrder(category, entries) {
-  if (category !== 'Ars Goetia') return entries;
-  return [...entries].sort((a, b) => (a.goetia?.n ?? 0) - (b.goetia?.n ?? 0));
+const VIEW_STORAGE_KEY = 'infernal-codex-view';
+const readStoredView = () => (readJSON(VIEW_STORAGE_KEY, 'cards') === 'table' ? 'table' : 'cards');
+
+// The Sacred Moral Atlas route; a Codex card's long-form article lives at
+// ?section=<article-id> there. Spelled out rather than imported so the Codex
+// chunk does not pull in the portal list.
+const ATLAS_ROUTE = '/sacred-moral-atlas';
+
+const goetiaLabel = (entry) => (entry.goetia ? `#${entry.goetia.n} · ${entry.goetia.rank.join(' & ')}` : '');
+const categoryLabel = (entry) =>
+  entry.alsoIn?.length ? `${entry.category} (also ${entry.alsoIn.join(', ')})` : entry.category;
+
+// Table view columns. `exportOnly` columns go into the CSV but not on screen.
+function codexColumns(onOpenArticle) {
+  return [
+    { key: 'name', label: 'Name', primary: true, value: (e) => e.name },
+    { key: 'aliases', label: 'Alternate names', value: (e) => e.aliases || [] },
+    { key: 'type', label: 'Classification', value: (e) => e.type },
+    { key: 'tradition', label: 'Tradition / source family', value: (e) => e.tradition },
+    { key: 'category', label: 'Category', value: categoryLabel },
+    { key: 'goetia', label: 'Goetia no. & rank', value: goetiaLabel, sortValue: (e) => e.goetia?.n ?? null },
+    {
+      key: 'source',
+      label: 'Documented source',
+      value: (e) => documentedSource(e) || (e.article ? 'Listed in the Atlas article' : ''),
+      render: (e) => {
+        const source = documentedSource(e);
+        if (source) return source;
+        if (!e.article || !onOpenArticle) return e.article ? 'Listed in the Atlas article' : '';
+        return (
+          <button type="button" className="rt-link" onClick={() => onOpenArticle(e.article)}>
+            Sources in the Atlas article →
+          </button>
+        );
+      },
+    },
+    { key: 'title', label: 'Title / role', exportOnly: true, value: (e) => e.title },
+    { key: 'explanation', label: 'Explanation', exportOnly: true, value: (e) => e.explanation },
+    { key: 'tags', label: 'Tags', exportOnly: true, value: (e) => e.tags },
+    {
+      key: 'article',
+      label: 'Atlas article link',
+      exportOnly: true,
+      value: (e) => (e.article ? `${typeof window === 'undefined' ? '' : window.location.origin}${ATLAS_ROUTE}?section=${e.article}` : ''),
+    },
+  ];
 }
 
 function SearchIcon() {
@@ -36,6 +82,41 @@ function SearchIcon() {
       <circle cx="11" cy="11" r="8" />
       <line x1="21" y1="21" x2="16.65" y2="16.65" />
     </svg>
+  );
+}
+
+// The fields under "Open explanation" — shared by the card and the table row.
+function CodexDetail({ entry, id }) {
+  return (
+    <div id={id} className="ic-detail">
+      <div>
+        <div className="ic-field-label">Tradition / source family</div>
+        <div className="ic-field-val">{entry.tradition}</div>
+      </div>
+      <div>
+        <div className="ic-field-label">{entry.goetia && entry.type === 'Goetia' && !entry.article ? 'Name history' : 'Symbolism'}</div>
+        <div className="ic-field-val">{entry.symbolism}</div>
+      </div>
+      {entry.goetia && (
+        <div>
+          <div className="ic-field-label">Ars Goetia record</div>
+          <div className="ic-field-val">Spirit {entry.goetia.n} of 72 · {entry.goetia.rank.join(' & ')}</div>
+        </div>
+      )}
+      <div>
+        <div className="ic-field-label">Classification</div>
+        <div className="ic-field-val">{entry.type} · {entry.category}{entry.alsoIn ? ` (also ${entry.alsoIn.join(', ')})` : ''}</div>
+      </div>
+      <div>
+        <div className="ic-field-label">Associated titles / tags</div>
+        <div className="ic-tags">
+          <span className="ic-tag cat">{entry.category}</span>
+          {entry.tags.map((t) => (
+            <span key={t} className="ic-tag">{t}</span>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -70,37 +151,7 @@ function CodexCard({ entry, expanded, onToggle, flash, onOpenArticle }) {
         )}
       </div>
 
-      {expanded && (
-        <div id={detailId} className="ic-detail">
-          <div>
-            <div className="ic-field-label">Tradition / source family</div>
-            <div className="ic-field-val">{entry.tradition}</div>
-          </div>
-          <div>
-            <div className="ic-field-label">{entry.goetia && entry.type === 'Goetia' && !entry.article ? 'Name history' : 'Symbolism'}</div>
-            <div className="ic-field-val">{entry.symbolism}</div>
-          </div>
-          {entry.goetia && (
-            <div>
-              <div className="ic-field-label">Ars Goetia record</div>
-              <div className="ic-field-val">Spirit {entry.goetia.n} of 72 · {entry.goetia.rank.join(' & ')}</div>
-            </div>
-          )}
-          <div>
-            <div className="ic-field-label">Classification</div>
-            <div className="ic-field-val">{entry.type} · {entry.category}{entry.alsoIn ? ` (also ${entry.alsoIn.join(', ')})` : ''}</div>
-          </div>
-          <div>
-            <div className="ic-field-label">Associated titles / tags</div>
-            <div className="ic-tags">
-              <span className="ic-tag cat">{entry.category}</span>
-              {entry.tags.map((t) => (
-                <span key={t} className="ic-tag">{t}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      {expanded && <CodexDetail id={detailId} entry={entry} />}
     </div>
   );
 }
@@ -116,6 +167,14 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
   const [flashId, setFlashId] = useState(startEntry);
   // Mobile-only: the long entity index starts collapsed.
   const [indexOpen, setIndexOpen] = useState(false);
+  // Cards or Table, remembered per browser. In the table one row at a time
+  // shows its explanation; a deep link opens its row.
+  const [view, setViewState] = useState(readStoredView);
+  const setView = (next) => {
+    setViewState(next);
+    writeJSON(VIEW_STORAGE_KEY, next);
+  };
+  const [tableOpenId, setTableOpenId] = useState(startEntry);
 
   // Jump straight to an entry from the index: clear filters, expand, scroll, flash.
   const jumpToEntry = (id) => {
@@ -125,6 +184,7 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
     setActiveLetter(null);
     setActiveIndexId(id);
     setExpanded((prev) => new Set(prev).add(id));
+    setTableOpenId(id);
     setFlashId(id);
     setIndexOpen(false);
   };
@@ -146,18 +206,10 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
     return searchEntries(filtered, search, SEARCH_FIELDS);
   }, [search, activeCategory, activeType, activeLetter]);
 
-  // Group visible entries by category, preserving the canonical order. An
-  // entry appears under its own category, and under an `alsoIn` category only
-  // when that category is the active filter (so it never shows twice).
-  const groups = useMemo(() => {
-    return CODEX_CATEGORIES.map((cat) => ({
-      name: cat,
-      entries: groupOrder(
-        cat,
-        visible.filter((e) => e.category === cat || (activeCategory === cat && inCodexCategory(e, cat)))
-      ),
-    })).filter((g) => g.entries.length > 0);
-  }, [visible, activeCategory]);
+  const groups = useMemo(() => groupCodexEntries(visible, activeCategory), [visible, activeCategory]);
+
+  // The table lists the same entries in the same order as the cards.
+  const tableRows = useMemo(() => groups.flatMap((g) => g.entries), [groups]);
 
   const toggle = (id) => {
     setExpanded((prev) => {
@@ -173,7 +225,8 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
     if (!flashId) return;
     // Wait a frame so the host atlas's scroll reset (on a deep link) runs first.
     const frame = requestAnimationFrame(() => {
-      const el = document.getElementById(`ic-card-${flashId}`);
+      // Only one view is rendered: the card, or the table row (or its phone card).
+      const el = document.getElementById(`ic-card-${flashId}`) || visibleRowElement(`ic-row-${flashId}`);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     const t = setTimeout(() => setFlashId(null), 1600);
@@ -192,6 +245,10 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
   };
 
   const openArticle = onNavigate ? (articleId) => onNavigate('demonology', { section: articleId }) : undefined;
+  const columns = useMemo(
+    () => codexColumns(onNavigate ? (articleId) => onNavigate('demonology', { section: articleId }) : undefined),
+    [onNavigate]
+  );
 
   const filtersActive =
     search.trim() || activeCategory !== 'All' || activeType !== 'All' || activeLetter;
@@ -247,6 +304,26 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
 
       {/* Controls */}
       <div className="ic-controls">
+        <div className="ic-control-block ic-view-block">
+          <div className="ic-control-label" id="ic-view-label">Display as</div>
+          <div className="ic-chips" role="group" aria-labelledby="ic-view-label">
+            {[
+              { id: 'cards', label: 'Cards', icon: '▦' },
+              { id: 'table', label: 'Table', icon: '☰' },
+            ].map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className={`ic-chip ${view === option.id ? 'active' : ''}`}
+                aria-pressed={view === option.id}
+                onClick={() => setView(option.id)}
+              >
+                <span aria-hidden="true">{option.icon}</span> {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="ic-control-block">
           <div className="ic-control-label" id="ic-search-label">Search everything</div>
           <div className="ic-search-wrap">
@@ -334,8 +411,11 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
       </div>
 
       {/* Body */}
-      <div className="ic-layout">
-        {/* Entity index */}
+      <div className={`ic-layout ${view === 'table' ? 'ic-layout-table' : ''}`}>
+        {/* Entity index. The table is its own index (sort by name, A–Z
+            filter), so in table view it gives the table the full width. */}
+        {view === 'cards' && (
+        <>
         <button
           type="button"
           className="ic-index-toggle"
@@ -358,6 +438,8 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
             >{e.name}</button>
           ))}
         </nav>
+        </>
+        )}
 
         {/* Cards grouped by category */}
         <div>
@@ -368,6 +450,34 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
               <button type="button" className="ic-clear" style={{ marginTop: '1rem' }} onClick={resetAll}>
                 Clear filters
               </button>
+            </div>
+          ) : view === 'table' ? (
+            <div className="ic-table">
+              <ReferenceTable
+                caption="Infernal & Mythic Codex entries"
+                columns={columns}
+                rows={tableRows}
+                rowKey={(e) => e.id}
+                rowDomId={(e) => `ic-row-${e.id}`}
+                expandedKey={tableOpenId}
+                onToggleRow={(id) => setTableOpenId((prev) => (prev === id ? null : id))}
+                exportName="Infernal & Mythic Codex"
+                note="Select a name to open its explanation. Sorting applies to the entries your search and filters leave; the CSV contains exactly those rows, in this order."
+                renderDetail={(e) => (
+                  <div className="ic-table-detail">
+                    {e.title && <div className="ic-card-title">{e.title}</div>}
+                    <p className="ic-card-explain">{e.explanation}</p>
+                    <CodexDetail entry={e} />
+                    {e.article && openArticle && (
+                      <div className="ic-card-actions">
+                        <button type="button" className="ic-toggle ic-article-link" onClick={() => openArticle(e.article)}>
+                          Full article →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              />
             </div>
           ) : (
             groups.map((g) => (

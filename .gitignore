@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Playwright (npm run test:e2e)
+test-results/
+playwright-report/
+
 # Local environment files. Nothing in the app reads these today — the app is a
 # static SPA and server.mjs takes only PORT — but an ignored .env is what keeps
 # a future one out of a public repository.

@@ -1,9 +1,12 @@
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { prayerThemesCategories, prayerTextByTitle } from "./data/prayerThemes";
 import { angels, ANGEL_FILTERS } from "./data/angels";
+import { angelSourceProfile, summarizeStanding } from "./data/angelSources";
 import { demonologyArticleIds } from "./data/demonologyIds";
 import { readJSON, writeJSON } from "./lib/storage";
-import { codexSection, demonologySection, filterByQuery, nextSort, normalizeInitialSection, sortRows } from "./lib/moralAtlas";
+import { codexSection, demonologySection, filterByQuery, normalizeInitialSection } from "./lib/moralAtlas";
+import { useSortedRows } from "./hooks/useSortedRows";
+import CsvExportButton from "./components/CsvExportButton";
 
 // The two embedded atlases (and the ~300 KB demonology article set behind the
 // first) load only when their section is opened.
@@ -520,12 +523,12 @@ const demonClassification = [
   {
     sin: "Wrath",
     latin: "Ira",
-    binsfeld: "Satan (Amon)",
+    binsfeld: "Satan",
     lanterne: "Satan",
     virtue: "Patience",
     dante: "Circle 5 — the wrathful and sullen in the Styx",
     agree: true,
-    note: "Both schemes agree: Satan, the adversary, maps to wrath — though biblically Satan is far broader than a single sin.",
+    note: "Both schemes agree: Satan, the adversary, maps to wrath — though biblically Satan is far broader than a single sin. Some modern summaries print \"Amon\" here; Binsfeld's list names Satan, as the Seven Princes article does.",
   },
   {
     sin: "Envy",
@@ -1174,6 +1177,7 @@ function AngelDetailBody({ angel }) {
   const label = "mb-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400";
   const assoc = a.associations || {};
   const joinMaybe = (v) => (Array.isArray(v) ? v.join(", ") : v);
+  const sources = ANGEL_SOURCES.get(a.id);
   return (
     <>
       {a.originalName && (
@@ -1226,7 +1230,57 @@ function AngelDetailBody({ angel }) {
       {a.texts?.length > 0 && (
         <div className={box}>
           <div className={label}>Texts &amp; sources</div>
-          <ul className="list-disc space-y-1 pl-5 text-sm leading-7 text-slate-200">{a.texts.map((t) => <li key={t}>{t}</li>)}</ul>
+          <ul className="space-y-2 text-sm leading-6 text-slate-200">
+            {(sources?.citations ?? []).map((c) => (
+              <li key={c.text}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>{c.text}</span>
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                    {c.specific ? c.layerLabel : `${c.layerLabel} · no specific citation`}
+                  </span>
+                </div>
+                {(c.interpretation || c.note) && (
+                  <p className="mt-0.5 text-xs leading-5 text-slate-400">{c.interpretation || c.note}</p>
+                )}
+              </li>
+            ))}
+            {(sources?.unclassified ?? []).map((t) => (
+              <li key={t}>
+                {t} <span className="text-xs text-slate-500">(source type not verified)</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {sources && (
+        <div className={box}>
+          <div className={label}>Canonical status, by tradition</div>
+          {sources.standing.length === 0 ? (
+            <p className="text-sm leading-7 text-slate-200">
+              {sources.interpretive.length
+                ? "No text cited here names this figure as scripture in any tradition."
+                : "None of the texts cited here is scripture in any tradition."}
+            </p>
+          ) : (
+            <ul className="space-y-1 text-sm leading-6 text-slate-200">
+              {sources.standing.map((s) => (
+                <li key={s.tradition}>
+                  <span className="font-semibold text-cyan-100">{s.tradition}:</span> {s.label}
+                  <span className="text-slate-400"> — {s.basis.join(", ")}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {sources.interpretive.length > 0 && (
+            <p className="mt-2 text-sm leading-6 text-slate-200">
+              <span className="font-semibold text-cyan-100">Scripture cited only by interpretation:</span>{" "}
+              {sources.interpretive.join(", ")} <span className="text-slate-400">— see the notes above.</span>
+            </p>
+          )}
+          <p className="mt-2 text-xs leading-5 text-slate-400">
+            Read from the texts cited above, not from a ruling on the angel itself. Traditions not listed have no
+            canonical text among them; recognition of the same figure can differ between them.
+          </p>
         </div>
       )}
       {a.invocation && (
@@ -1366,6 +1420,14 @@ function EmptyResults() {
 
 const joinList = (value) => (Array.isArray(value) ? value.join(", ") : value);
 
+// Source classification for each angel, computed once from its cited texts
+// (see src/data/angelSources.js). Standing is per tradition, never global.
+const ANGEL_SOURCES = new Map(angels.map((angel) => [angel.id, angelSourceProfile(angel)]));
+const angelLayers = (angel) => (ANGEL_SOURCES.get(angel.id)?.citations ?? [])
+  .map((c) => c.layerLabel)
+  .filter((label, i, list) => list.indexOf(label) === i);
+const angelStanding = (angel) => summarizeStanding(ANGEL_SOURCES.get(angel.id) ?? { standing: [] });
+
 // Column sets for the Table view of each card section. `value` feeds sorting
 // and the cell text; `render` overrides the cell's markup.
 const TABLE_COLUMNS = {
@@ -1404,11 +1466,27 @@ const TABLE_COLUMNS = {
     { key: "association", label: "Association", value: (r) => r.association, wide: true },
   ],
   angels: [
-    { key: "name", label: "Name", value: (r) => r.name, primary: true },
-    { key: "category", label: "Category", value: (r) => r.category },
+    {
+      key: "name",
+      label: "Name",
+      value: (r) => r.name,
+      primary: true,
+      render: (r) => (
+        <>
+          {r.name}
+          {/* inline-block keeps the button's underline off the alternate name */}
+          {r.originalName && <span className="mt-0.5 inline-block w-full text-xs font-normal text-slate-400">{r.originalName}</span>}
+        </>
+      ),
+    },
+    { key: "originalName", label: "Alternate name", value: (r) => r.originalName, exportOnly: true },
+    { key: "category", label: "Hierarchy", value: (r) => r.category },
     { key: "traditions", label: "Traditions", value: (r) => r.traditions },
-    { key: "role", label: "Role", value: (r) => r.role, wide: true },
-    { key: "texts", label: "Texts & sources", value: (r) => r.texts, wide: true },
+    { key: "role", label: "Role", value: (r) => r.role },
+    { key: "domains", label: "Domains", value: (r) => r.domains, exportOnly: true },
+    { key: "texts", label: "References", value: (r) => r.texts, wide: true },
+    { key: "layers", label: "Source type", value: angelLayers },
+    { key: "standing", label: "Canonical status, by tradition", value: angelStanding, wide: true },
   ],
 };
 
@@ -1457,13 +1535,12 @@ const SORT_GLYPH = { asc: "↑", desc: "↓" };
 // card with its column labels, so wide tables never need sideways scrolling.
 // `onRowClick` makes rows open their detail entry; the primary cell is a real
 // button so the table works from the keyboard.
-function DataTable({ caption, columns, rows, rowKey, onRowClick }) {
-  const [sort, setSort] = useState(null);
-  const sorted = useMemo(() => {
-    if (!sort) return rows;
-    const column = columns.find((c) => c.key === sort.key);
-    return column ? sortRows(rows, column.value, sort.direction) : rows;
-  }, [rows, columns, sort]);
+//
+// Columns marked `exportOnly` are left off screen but included in the CSV,
+// which holds exactly the rows shown, in the order shown.
+function DataTable({ caption, columns: allColumns, rows, rowKey, onRowClick, exportName = caption }) {
+  const columns = allColumns.filter((c) => !c.exportOnly);
+  const [sorted, sort, onSort, setSort] = useSortedRows(rows, columns);
 
   if (rows.length === 0) return <EmptyResults />;
 
@@ -1486,6 +1563,34 @@ function DataTable({ caption, columns, rows, rowKey, onRowClick }) {
 
   return (
     <>
+      {/* Phones have no column headers to click, so sorting is a menu there. */}
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2 text-xs">
+        <label className="mr-auto flex items-center gap-2 font-bold uppercase tracking-[0.14em] text-[#7a7096] md:hidden">
+          Sort
+          <select
+            value={sort ? `${sort.key}:${sort.direction}` : ""}
+            onChange={(event) => {
+              const [key, direction] = event.target.value.split(":");
+              setSort(key ? { key, direction } : null);
+            }}
+            className="rounded-full border border-white/[0.14] bg-white/[0.05] px-3 py-1.5 text-xs font-bold normal-case tracking-normal text-[#d8ceff] [&>option]:bg-[#0c0e18]"
+          >
+            <option value="">Original order</option>
+            {columns
+              .filter((c) => c.sortable !== false)
+              .flatMap((c) => [
+                <option key={`${c.key}:asc`} value={`${c.key}:asc`}>{c.label}, ascending</option>,
+                <option key={`${c.key}:desc`} value={`${c.key}:desc`}>{c.label}, descending</option>,
+              ])}
+          </select>
+        </label>
+        <CsvExportButton
+          name={exportName}
+          columns={allColumns}
+          rows={sorted}
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-white/[0.04] px-3 py-1.5 font-bold text-[#a89ec4] transition hover:border-violet-300/40 hover:text-white disabled:opacity-40"
+        />
+      </div>
       <div className="hidden overflow-x-auto rounded-3xl border border-white/10 md:block">
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">
@@ -1508,7 +1613,7 @@ function DataTable({ caption, columns, rows, rowKey, onRowClick }) {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setSort((current) => nextSort(current, column.key))}
+                        onClick={() => onSort(column.key)}
                         className={`flex w-full items-center gap-1.5 p-4 text-left uppercase tracking-[0.16em] transition hover:text-white ${active ? "text-white" : ""}`}
                       >
                         {column.label}
@@ -1680,7 +1785,37 @@ function PrayerThemeCard({ theme, catLabel, tone, onPray }) {
 const prayerSelectClass =
   "w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white outline-none transition-colors hover:border-white/30 focus:border-violet-300/60 [&>option]:bg-[#0c0e18] [&>optgroup]:bg-[#0c0e18] [&>optgroup]:font-bold";
 
-function PrayersSection({ openPrayer, query }) {
+// Prayer Themes table. Opening a theme uses the same prayer dialog as the
+// cards; the table only indexes the themes and holds no prayer text itself.
+function prayerColumns(openPrayer) {
+  return [
+    { key: "title", label: "Prayer theme", value: (r) => r.title, primary: true },
+    { key: "category", label: "Category", value: (r) => r.category },
+    { key: "description", label: "Spiritual focus", value: (r) => r.description, wide: true },
+    { key: "scripture", label: "Scripture", value: (r) => r.scripture || "" },
+    {
+      key: "open",
+      label: "Prayers",
+      sortable: false,
+      export: false,
+      value: () => "",
+      render: (r) =>
+        prayerData.themes?.[r.title] ? (
+          <button
+            type="button"
+            onClick={() => openPrayer({ title: r.title }, "themes")}
+            className="whitespace-nowrap text-xs font-semibold uppercase tracking-[0.16em] text-violet-200/80 transition-colors hover:text-white"
+          >
+            ✦ Open Prayers
+          </button>
+        ) : (
+          ""
+        ),
+    },
+  ];
+}
+
+function PrayersSection({ openPrayer, query, view }) {
   const [categoryId, setCategoryId] = useState("all");
 
   const themesWithPrayers = useMemo(
@@ -1698,6 +1833,11 @@ function PrayersSection({ openPrayer, query }) {
   )
     .map((cat) => ({ ...cat, themes: filterByQuery(cat.themes, query) }))
     .filter((cat) => cat.themes.length > 0);
+
+  const columns = useMemo(() => prayerColumns(openPrayer), [openPrayer]);
+  const tableRows = visibleCategories.flatMap((cat) =>
+    cat.themes.map((theme) => ({ ...theme, category: cat.label }))
+  );
 
   const pickRandom = () => {
     if (themesWithPrayers.length === 0) return;
@@ -1760,6 +1900,15 @@ function PrayersSection({ openPrayer, query }) {
         </button>
       </div>
 
+      {view === "table" ? (
+        <DataTable
+          caption="Prayer themes"
+          columns={columns}
+          rows={tableRows}
+          rowKey={(row) => row.title}
+        />
+      ) : (
+      <>
       {visibleCategories.length === 0 && <EmptyResults />}
       <div className="space-y-12">
         {visibleCategories.map((cat) => {
@@ -1778,6 +1927,8 @@ function PrayersSection({ openPrayer, query }) {
           );
         })}
       </div>
+      </>
+      )}
     </div>
   );
 }
@@ -1959,7 +2110,7 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
   }
 
   if (tabId === "prayers") {
-    return <PrayersSection openPrayer={openPrayer} query={query} />;
+    return <PrayersSection openPrayer={openPrayer} query={query} view={view} />;
   }
 
   if (tabId === "map") {
@@ -2439,7 +2590,7 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
                 </button>
               )}
             </div>
-            {TABLE_COLUMNS[subPage] && <ViewToggle view={view} onChange={setView} />}
+            {(TABLE_COLUMNS[subPage] || subPage === "prayers") && <ViewToggle view={view} onChange={setView} />}
             </div>
           )}
 

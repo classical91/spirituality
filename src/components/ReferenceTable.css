@@ -1,0 +1,208 @@
+/* ReferenceTable — shared by the Demonology Atlas and the Infernal Codex.
+   Colours follow the host atlas through --rt-accent (headings, links) and
+   --rt-accent-soft (borders). The table / card switch is a container query,
+   so a table squeezed beside a sidebar becomes cards even on a wide screen. */
+
+.rt {
+  --rt-accent: #fde68a;
+  --rt-accent-soft: rgba(196, 181, 253, 0.16);
+  --rt-text: #d4cef0;
+  --rt-strong: #f1eeff;
+  --rt-muted: #a89ec4;
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.rt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.rt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.rt-count {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.72rem;
+  color: var(--rt-muted);
+}
+.rt-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: var(--rt-muted);
+}
+
+.rt-export,
+.rt-mobile-sort select {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--rt-strong);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--rt-accent-soft);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  cursor: pointer;
+}
+.rt-export:hover:not(:disabled) { border-color: var(--rt-accent); color: var(--rt-accent); }
+.rt-export:disabled { opacity: 0.45; cursor: default; }
+.rt-mobile-sort select option { background: #11131c; color: #f1eeff; }
+
+/* Sorting by header is the wide-screen control; phones get a menu instead. */
+.rt-mobile-sort {
+  display: none;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rt-muted);
+}
+
+.rt-wide {
+  overflow-x: auto;
+  border: 1px solid var(--rt-accent-soft);
+  border-radius: 14px;
+}
+.rt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.rt-table th,
+.rt-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--rt-accent-soft);
+}
+.rt-table th {
+  padding: 0;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--rt-accent);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.rt-th-label { display: block; padding: 0.6rem 0.7rem; }
+.rt-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.rt-sort:hover,
+.rt-sort.active { color: var(--rt-strong); }
+.rt-sort-arrow { font-size: 0.6rem; opacity: 0.7; }
+.rt-table td { color: var(--rt-text); line-height: 1.45; }
+.rt-table tbody tr:last-child td { border-bottom: none; }
+.rt-row-open td { background: rgba(255, 255, 255, 0.04); }
+.rt-detail-row td { background: rgba(255, 255, 255, 0.025); padding: 0.75rem 0.9rem 1rem; }
+
+.rt-primary { font-weight: 700; color: var(--rt-strong); }
+.rt-primary-btn {
+  font: inherit;
+  font-weight: 700;
+  color: var(--rt-strong);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--rt-accent-soft);
+  text-underline-offset: 3px;
+}
+.rt-primary-btn:hover { text-decoration-color: var(--rt-accent); }
+.rt-primary-btn[aria-expanded='true'] { color: var(--rt-accent); }
+
+.rt-sub {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--rt-muted);
+}
+.rt-links { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.rt-link {
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--rt-accent);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--rt-accent-soft);
+  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+  cursor: pointer;
+}
+.rt-link:hover { border-color: var(--rt-accent); }
+
+.rt-cards { display: none; list-style: none; margin: 0; padding: 0; }
+.rt-card {
+  border: 1px solid var(--rt-accent-soft);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.8rem 0.9rem;
+}
+.rt-card + .rt-card { margin-top: 0.6rem; }
+.rt-card-head { font-size: 0.95rem; }
+.rt-card-fields { margin: 0.5rem 0 0; display: grid; gap: 0.4rem; }
+.rt-card-field dt {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rt-muted);
+}
+.rt-card-field dd { margin: 0; font-size: 0.82rem; line-height: 1.45; color: var(--rt-text); overflow-wrap: anywhere; }
+.rt-card-detail { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--rt-accent-soft); }
+
+.rt-empty {
+  margin: 0;
+  padding: 1.2rem;
+  border: 1px dashed var(--rt-accent-soft);
+  border-radius: 14px;
+  font-size: 0.85rem;
+  color: var(--rt-muted);
+  text-align: center;
+}
+
+.rt-sort:focus-visible,
+.rt-primary-btn:focus-visible,
+.rt-link:focus-visible,
+.rt-export:focus-visible,
+.rt-mobile-sort select:focus-visible {
+  outline: 2px solid var(--rt-accent);
+  outline-offset: 2px;
+}
+
+@container (max-width: 640px) {
+  .rt-wide { display: none; }
+  .rt-cards { display: block; }
+  .rt-mobile-sort { display: inline-flex; }
+}
