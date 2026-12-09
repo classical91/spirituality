@@ -19,7 +19,7 @@ export const DEMONOLOGY_TIMELINE = [
   // Rabbinic & Kabbalistic Judaism
   { track: 'Rabbinic & Kabbalistic Judaism', start: 300, era: 'c. 3rd–7th c. CE', text: 'The Talmud describes shedim and Ashmedai; Aramaic incantation bowls guard homes against Lilith.', links: ['shedim', 'lilith', 'asmodeus'] },
   { track: 'Rabbinic & Kabbalistic Judaism', start: 750, era: 'c. 8th c. CE', text: 'Pirkei de-Rabbi Eliezer makes Samael the tempter who rode the serpent.', links: ['samael'] },
-  { track: 'Rabbinic & Kabbalistic Judaism', start: 1270, era: '13th c.', text: 'The Zohar and the "Treatise on the Left Emanation" pair Samael and Lilith; Naamah becomes a queen of demons.', links: ['samael', 'lilith', 'naamah'] },
+  { track: 'Rabbinic & Kabbalistic Judaism', start: 1270, era: '13th c.', text: 'The Zohar and the "Treatise on the Left Emanation" pair Samael and Lilith; the Zohar makes Naamah a mother of demons who led the fallen angels astray.', links: ['samael', 'lilith', 'naamah'] },
 
   // Christianity
   { track: 'Christianity', start: 50, era: '1st c. CE', text: 'Gospels narrate exorcisms and the temptation of Jesus; Revelation names Abaddon/Apollyon and the dragon "called the devil and Satan."', links: ['satan', 'devil', 'abaddon'] },
@@ -50,7 +50,7 @@ export const DEMONOLOGY_TIMELINE = [
   { track: 'Japan', start: 1776, era: '1776', text: 'Toriyama Sekien\'s illustrated catalogue fixes the images of many yōkai, including the jorōgumo.', links: ['yokai', 'jorogumo', 'kitsune'] },
 
   // Southeast Asia
-  { track: 'Southeast Asia', start: 1589, era: '1589', text: 'Juan de Plasencia records a Tagalog "magtatanggal" — an early account of the manananggal type.', links: ['manananggal'] },
+  { track: 'Southeast Asia', start: 1589, era: '1589', text: 'Juan de Plasencia lists a Tagalog "magtatangal" said to go about at night without head or entrails — often cited as a precursor of the manananggal.', links: ['manananggal'] },
   { track: 'Southeast Asia', start: 1771, era: '1771', text: 'Founding legend of Pontianak (West Kalimantan): the sultan drives off kuntilanak spirits.', links: ['pontianak'] },
   { track: 'Southeast Asia', start: 1900, era: '1900', text: 'Skeat\'s "Malay Magic" records the langsuir, pontianak and penanggalan.', links: ['pontianak', 'krasue', 'demons-southeast-asia'] },
 

@@ -126,3 +126,29 @@ export function normalizeInitialSection(section, { tabIds, articleIds }) {
   if (section !== 'overview' && tabIds.has(section)) return { tab: section };
   return { tab: null };
 }
+
+// ── Demonology article URLs ────────────────────────────────────────────────
+
+const DEMONOLOGY_TAB = 'demonology-atlas';
+const DEMONOLOGY_TAB_ALIASES = new Set([DEMONOLOGY_TAB, 'demonology-portal']);
+
+/**
+ * The `?section=` value for the Demonology Atlas with an article open, or for
+ * its overview when no article is open (`articleId` null or empty).
+ */
+export function demonologySection(articleId) {
+  return articleId || DEMONOLOGY_TAB;
+}
+
+/**
+ * Which atlas page a `?section=` value shows, used to key that page. Every
+ * Demonology article shares the Demonology Atlas's key, so moving between
+ * articles (including Back and Forward) re-renders the open atlas instead of
+ * remounting it and losing its filters, search and scroll position. Every
+ * other section keeps a key of its own, so switching tabs still starts fresh.
+ */
+export function atlasPageKey(section, articleIds) {
+  if (!section) return '';
+  if (DEMONOLOGY_TAB_ALIASES.has(section) || articleIds.has(section)) return DEMONOLOGY_TAB;
+  return section;
+}

@@ -1,5 +1,6 @@
 // Portal catalog. Single source of truth for HomePage cards, routing, and search.
 import { searchSections } from './searchIndex.js';
+import { foldText } from '../lib/demonologySearch.js';
 
 // Categories group the home grid by purpose rather than just topic.
 export const CATEGORIES = [
@@ -1012,21 +1013,22 @@ export function groupPortalsByCategory(portalList) {
     .filter((group) => group.portals.length > 0);
 }
 
+// Folded the same way as searchSections(), so accents and transliteration
+// marks never decide whether a portal card matches.
+const portalHaystacks = new WeakMap();
+function portalHaystack(p) {
+  let haystack = portalHaystacks.get(p);
+  if (haystack === undefined) {
+    haystack = foldText([p.titleFlat, p.badge, p.description, ...p.keywords, ...p.searchTerms].join(' '));
+    portalHaystacks.set(p, haystack);
+  }
+  return haystack;
+}
+
 export function searchPortals(query) {
-  const q = query.trim().toLowerCase();
+  const q = foldText(query);
   if (!q) return portals;
-  return portals.filter((p) => {
-    const haystack = [
-      p.titleFlat,
-      p.badge,
-      p.description,
-      ...p.keywords,
-      ...p.searchTerms,
-    ]
-      .join(' ')
-      .toLowerCase();
-    return haystack.includes(q);
-  });
+  return portals.filter((p) => portalHaystack(p).includes(q));
 }
 
 // Cross-portal Deep Search. Returns matching portal cards AND matching

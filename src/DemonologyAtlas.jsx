@@ -517,7 +517,7 @@ function FacetSelect({ id, label, value, options, onChange }) {
   );
 }
 
-export default function DemonologyAtlas({ onBack, onNavigate, initialSection, embedded = false }) {
+export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, initialSection, embedded = false }) {
   const [activeFilter, setActiveFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [tradition, setTradition] = useState('');
@@ -527,22 +527,32 @@ export default function DemonologyAtlas({ onBack, onNavigate, initialSection, em
   // don't have to scroll past ~100 links to reach the content.
   const [navOpen, setNavOpen] = useState(false);
   const contentRef = useRef(null);
-  // Honor a ?section= deep-link if it matches an entry id.
-  const [activeId, setActiveId] = useState(() =>
-    initialSection && BY_ID[initialSection] ? initialSection : null
-  );
+  // The article named by ?section= (initialSection), or null for the overview.
+  const urlArticle = initialSection && BY_ID[initialSection] ? initialSection : null;
+  const [activeId, setActiveId] = useState(urlArticle);
+  // Bumped to ask for a scroll to the content once the change has rendered.
   // A deep link scrolls to its article on arrival (on mobile the hero and
   // filters would otherwise hide it below the fold).
-  const pendingScroll = useRef(Boolean(initialSection && BY_ID[initialSection]));
+  const [scrollRequest, setScrollRequest] = useState(urlArticle ? 1 : 0);
+  const requestScroll = () => setScrollRequest((n) => n + 1);
 
-  // Follow later changes to the deep-link target (e.g. cross-portal navigation).
-  const [lastSection, setLastSection] = useState(initialSection);
-  if (initialSection !== lastSection) {
-    setLastSection(initialSection);
-    if (initialSection && BY_ID[initialSection]) {
-      setActiveId(initialSection);
+  // Follow later changes to the URL — Back/Forward, or a link from the Codex —
+  // including a return to the overview, which closes the open article.
+  const [lastUrlArticle, setLastUrlArticle] = useState(urlArticle);
+  if (urlArticle !== lastUrlArticle) {
+    setLastUrlArticle(urlArticle);
+    if (urlArticle !== activeId) {
+      setActiveId(urlArticle);
+      setScrollRequest((n) => n + 1);
     }
   }
+
+  // Report the visitor's own selections so the host can put them in the URL.
+  // A change that came from the URL already matches it, so it is not
+  // reported back, and the host's router ignores a URL it is already on.
+  useEffect(() => {
+    if (onArticleChange && activeId !== urlArticle) onArticleChange(activeId);
+  }, [activeId, urlArticle, onArticleChange]);
 
   const facetsActive = Boolean(tradition || classification || theme);
 
@@ -564,14 +574,14 @@ export default function DemonologyAtlas({ onBack, onNavigate, initialSection, em
   const handleSelect = (id) => {
     setActiveId((prev) => (prev === id ? null : id));
     setNavOpen(false);
-    pendingScroll.current = true;
+    requestScroll();
   };
 
   // From an intro table or timeline: always open (never toggle closed).
   const openEntry = (id) => {
     setActiveId(id);
     setNavOpen(false);
-    pendingScroll.current = true;
+    requestScroll();
   };
 
   const openCodex = onNavigate ? (codexId) => onNavigate('infernalcodex', { entry: codexId }) : undefined;
@@ -586,9 +596,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, initialSection, em
   // Scroll after the re-render so the collapsed index doesn't throw off the
   // measured position.
   useEffect(() => {
-    if (!pendingScroll.current) return;
-    pendingScroll.current = false;
-    if (typeof window === 'undefined') return;
+    if (!scrollRequest || typeof window === 'undefined') return;
     // Wait a frame: the host atlas resets the scroll position when its
     // section changes, and that must not cancel this jump.
     const frame = window.requestAnimationFrame(() => {
@@ -600,7 +608,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, initialSection, em
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [activeId]);
+  }, [scrollRequest]);
 
   const showIntro = !activeEntry && !search.trim() && activeFilter === 'All' && !facetsActive;
   const resultLabel = `${visible.length} ${visible.length === 1 ? 'entry' : 'entries'}`;

@@ -471,7 +471,7 @@ const expansionEntries = [
   {
     id: 'naamah', name: 'Naamah', type: 'Entity', category: 'Figures',
     title: 'Kabbalistic Queen of Demons',
-    explanation: 'Named once in Genesis 4:22 as Tubal-cain\'s sister; the Zohar later makes her a seductive demoness and Kabbalistic lists a queen of demons.',
+    explanation: 'Named once in Genesis 4:22 as Tubal-cain\'s sister; the Zohar makes her a mother of demons who led the fallen angels ʿAza and ʿAzaʾel astray, and later Kabbalah a queen of demons.',
     tradition: 'Genesis, Genesis Rabbah, Zohar',
     symbolism: 'Beauty, song, seduction.',
     tags: ['Kabbalah', 'Seduction', 'Genesis'],
@@ -581,7 +581,7 @@ const expansionEntries = [
   {
     id: 'asuras', name: 'Asuras', aliases: ['Asura', 'Ashura'], type: 'Spirit Class', category: 'South Asian & Buddhist',
     title: 'Rivals of the Gods',
-    explanation: 'Once an honorific for Vedic gods, later the rivals of the devas; Hindu asuras include tyrants and devotees, Buddhist asuras inhabit a realm of jealousy, Jain asurakumāras are gods.',
+    explanation: 'Once an honorific for Vedic gods, later the rivals of the devas; Hindu asuras include tyrants and devotees, Buddhist asuras inhabit a realm of jealousy, Jain asurakumāras are gods (some torment hell-beings).',
     tradition: 'Vedic, Purāṇic, Buddhist, Jain',
     symbolism: 'Power in conflict with harmony.',
     tags: ['Devas', 'War', 'Rebirth'],

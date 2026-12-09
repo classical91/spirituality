@@ -10,6 +10,8 @@ import {
   SACRED_SYSTEMS_PORTAL_IDS,
   portalPath,
 } from './lib/portalPath.js';
+import { atlasPageKey } from './lib/moralAtlas.js';
+import { demonologyArticleIds } from './data/demonologyIds.js';
 
 const Chakra3DVisualizer = lazy(() => import('./Chakra3DVisualizer'));
 const BibleConceptAtlas = lazy(() => import('./BibleConceptAtlas'));
@@ -51,6 +53,8 @@ const RELATIONSHIP_SECTION_REDIRECTS = new Set([
 // Marriage/Dynamics/Scripts ("Relationship Practice") used to live inside
 // Sexual Energy; they now live in the Relationship Hub's "practice" tab.
 const PRACTICE_SECTION_REDIRECTS = new Set(['foundations', 'marriage', 'dynamics', 'scripts', 'relationship-practice']);
+
+const DEMONOLOGY_ARTICLE_IDS = new Set(demonologyArticleIds);
 
 const COMPONENTS = {
   chakra: Chakra3DVisualizer,
@@ -169,14 +173,17 @@ export default function App() {
     [navigate]
   );
 
+  // `replace` and `scroll` pass through to navigate(): a portal that keeps its
+  // own state in the URL (the Demonology Atlas's open article) updates it
+  // without jumping to the top of the page.
   const goPortal = useCallback(
-    (portalId, { section } = {}) => {
+    (portalId, { section, replace, scroll } = {}) => {
       // portalPath owns the folded-in portals: the two Sacred Moral Atlas
       // sections, the relationship hub, and the Sacred Systems tabs. It returns
       // null only for an unknown id or a portal that is really an outside link.
       const target = portalPath(portalId, { section });
       if (target) {
-        navigate(target);
+        navigate(target, { replace, scroll });
         return;
       }
       const portal = portalsById[portalId];
@@ -252,9 +259,16 @@ export default function App() {
       return <RelationshipHub onBack={goHome} onNavigate={goPortal} initialSection={initialSection} />;
     }
     const Component = COMPONENTS[activePortal.id];
+    // A new ?section= normally remounts the portal. In the Sacred Moral Atlas
+    // every Demonology article shares one key, so opening another article (or
+    // going Back to one) keeps the Atlas's filters and scroll position.
+    const pageKey =
+      activePortal.id === 'biblical'
+        ? `${path}?${atlasPageKey(initialSection, DEMONOLOGY_ARTICLE_IDS)}`
+        : `${path}${search || ''}`;
     return (
       <Component
-        key={`${path}${search || ''}`}
+        key={pageKey}
         onBack={goHome}
         onNavigate={goPortal}
         initialSection={initialSection}

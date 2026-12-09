@@ -3,6 +3,7 @@ import { sacredSystemsSearchEntries } from './sacredSystemsCards.js';
 import { spiritualTopicSearchEntries } from './spiritualTopics.js';
 import { relationshipSearchEntries } from './relationshipIndex.js';
 import { emotionSearchEntries } from './emotions.js';
+import { foldText } from '../lib/demonologySearch.js';
 //
 // Each entry surfaces a section *inside* a portal, so a query like
 // "abandonment" can return Heart Chakra, Attachment Theory, and the
@@ -234,7 +235,7 @@ export const searchIndex = [
   { id: 'dm-islam',         portalId: 'biblical', section: 'demons-islam',                 title: 'Demons in Islam (jinn)',          summary: 'Jinn as a free-willed created order, and Iblis the whisperer who refused to bow.',                     tags: ['islam','jinn','iblis','shaytan','whisper','quran'],                            lens: 'Historical' },
   { id: 'dm-shadow',        portalId: 'biblical', section: 'jungian-shadow',               title: 'The Jungian Shadow',              summary: 'The disowned self we project outward and experience as the demonic.',                                  tags: ['shadow','jung','projection','scapegoat','psychology','self'],                  lens: 'Psychological' },
   { id: 'dm-archetypes',    portalId: 'biblical', section: 'demons-as-archetypes',         title: 'Demons as Archetypes',            summary: 'Reading demons as patterns of the psyche — compulsion, fear, disowned desire.',                        tags: ['archetype','jung','psyche','symbol','compulsion','campbell'],                  lens: 'Psychological' },
-  { id: 'dm-warfare',       portalId: 'biblical', section: 'spiritual-warfare',            title: 'Spiritual Warfare as Transformation', summary: 'The "battle" reread as inner transformation — vice answered by virtue.',                           tags: ['spiritual warfare','transformation','inner','virtue','shadow','growth'],      lens: 'Reflection' },
+  { id: 'dm-warfare',       portalId: 'biblical', section: 'spiritual-warfare',            title: 'Spiritual Warfare as Personal Transformation', summary: 'The "battle" reread as inner transformation — vice answered by virtue.',                           tags: ['spiritual warfare','transformation','inner','virtue','shadow','growth'],      lens: 'Reflection' },
   { id: 'dm-temptation',    portalId: 'biblical', section: 'temptation',                   title: 'Temptation',                      summary: 'The pull toward a perceived good that violates a deeper good — danger and test alike.',                tags: ['temptation','trial','peirasmos','enticement','testing','desire'],              lens: 'Psychological' },
 
   { id: 'dm-leviathan', portalId: 'biblical', section: 'leviathan', title: 'Leviathan', summary: 'The biblical sea-dragon of chaos, from Ugaritic Lôtan to Binsfeld\'s prince of envy.', tags: ['leviathan','lotan','sea monster','chaos','envy','job'], lens: 'Historical' },
@@ -248,7 +249,7 @@ export const searchIndex = [
   { id: 'dm-jinn', portalId: 'biblical', section: 'jinn', title: 'Jinn', summary: 'A free-willed created order of smokeless fire — not demons by definition.', tags: ['jinn','djinn','genie','ifrit','islam','quran'], lens: 'Historical' },
   { id: 'dm-mara', portalId: 'biblical', section: 'mara', title: 'Mara (Buddhism)', summary: 'The Buddhist lord of death and desire who tempted the Buddha.', tags: ['mara','buddhism','temptation','death','bodhi tree'], lens: 'Historical' },
   { id: 'dm-asuras', portalId: 'biblical', section: 'asuras', title: 'Asuras', summary: 'Rivals of the Vedic and Puranic gods — once an honorific, not simply demons.', tags: ['asura','asuras','devas','hinduism','buddhism','jainism'], lens: 'Historical' },
-  { id: 'dm-rakshasas', portalId: 'biblical', section: 'rakshasas', title: 'Rakshasas', summary: 'Shape-shifting night-beings of the Ramayana and Mahabharata.', tags: ['rakshasa','rakshasas','ravana','ramayana','hinduism'], lens: 'Historical' },
+  { id: 'dm-rakshasas', portalId: 'biblical', section: 'rakshasas', title: 'Rakshasas', summary: 'Shape-shifting night-beings of the Ramayana and Mahabharata.', tags: ['rakshasa','rakshasas','rākṣasa','rākṣasas','ravana','ramayana','hinduism'], lens: 'Historical' },
   { id: 'dm-pretas', portalId: 'biblical', section: 'pretas', title: 'Pretas (hungry ghosts)', summary: 'The hungry dead of Hindu and Buddhist tradition.', tags: ['preta','hungry ghost','gaki','buddhism','ghost festival'], lens: 'Historical' },
   { id: 'dm-jiangshi', portalId: 'biblical', section: 'jiangshi', title: 'Jiangshi', summary: 'The stiff reanimated corpse of Chinese folklore.', tags: ['jiangshi','hopping vampire','china','corpse','ghost'], lens: 'Historical' },
   { id: 'dm-yokai', portalId: 'biblical', section: 'yokai', title: 'Yokai', summary: 'Japan\'s vast, morally mixed world of uncanny creatures.', tags: ['yokai','youkai','japan','folklore','kappa','tsukumogami'], lens: 'Historical' },
@@ -334,17 +335,37 @@ export const searchIndex = [
   ...emotionSearchEntries,
 ];
 
+// Folded (lower-cased, diacritic- and transliteration-mark-free) copies of
+// each entry's searchable text, computed once per entry so a keystroke does
+// not re-normalize the whole index.
+const foldedEntries = new WeakMap();
+function foldedEntry(entry) {
+  let folded = foldedEntries.get(entry);
+  if (!folded) {
+    const tags = entry.tags.map(foldText);
+    folded = {
+      title: foldText(entry.title),
+      summary: foldText(entry.summary),
+      tagText: tags.join(' '),
+      tags,
+    };
+    foldedEntries.set(entry, folded);
+  }
+  return folded;
+}
+
 // Search the index. Returns up to `limit` ranked results.
 // Title hits score higher than tag hits; tag hits higher than summary.
-export function searchSections(query, { limit = 12 } = {}) {
-  const q = query.trim().toLowerCase();
+// Query and text are folded the same way as the Demonology Atlas search
+// (foldText), so "Māra" and "Mara", "Yōkai" and "Yokai" find the same rows.
+// `index` defaults to the full index; tests pass a small fixture.
+export function searchSections(query, { limit = 12, index = searchIndex } = {}) {
+  const q = foldText(query);
   if (!q) return [];
 
   const scored = [];
-  for (const entry of searchIndex) {
-    const title = entry.title.toLowerCase();
-    const summary = entry.summary.toLowerCase();
-    const tagText = entry.tags.join(' ').toLowerCase();
+  for (const entry of index) {
+    const { title, summary, tagText, tags } = foldedEntry(entry);
 
     let score = 0;
     if (title.includes(q)) score += 10;
@@ -352,7 +373,7 @@ export function searchSections(query, { limit = 12 } = {}) {
     if (tagText.includes(q)) score += 6;
     if (summary.includes(q)) score += 2;
     // Per-tag exact match bonus
-    if (entry.tags.some((t) => t.toLowerCase() === q)) score += 8;
+    if (tags.some((t) => t === q)) score += 8;
 
     if (score > 0) scored.push({ entry, score });
   }
