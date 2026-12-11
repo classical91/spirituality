@@ -3,7 +3,7 @@ import { prayerThemesCategories, prayerTextByTitle } from "./data/prayerThemes";
 import { angels, ANGEL_FILTERS } from "./data/angels";
 import { demonologyArticleIds } from "./data/demonologyIds";
 import { readJSON, writeJSON } from "./lib/storage";
-import { codexSection, demonologySection, filterByQuery, nextSort, normalizeInitialSection, sortRows } from "./lib/moralAtlas";
+import { codexSection, demonologySection, filterByQuery, nextSort, normalizeInitialSection, randomArticleId, sortRows } from "./lib/moralAtlas";
 
 // The two embedded atlases (and the ~300 KB demonology article set behind the
 // first) load only when their section is opened.
@@ -2221,6 +2221,9 @@ const TOP_BAR = "sticky top-0 z-40 border-b border-white/[0.08] bg-[#07090f]/75 
 const PILL_BUTTON =
   "inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.05] px-4 py-2 text-sm font-extrabold text-[#d8ceff] transition hover:border-violet-300/40 hover:bg-white/10";
 
+const RANDOM_BUTTON =
+  "inline-flex shrink-0 items-center gap-2 rounded-full border border-amber-300/30 bg-amber-300/10 px-4 py-2 text-sm font-extrabold text-amber-100 transition hover:border-amber-300/60 hover:bg-amber-300/20";
+
 const GRADIENT_TEXT = "bg-[linear-gradient(100deg,#c084fc_0%,#f0abfc_40%,#93c5fd_100%)] bg-clip-text text-transparent";
 
 // Overview tiles double as shortcuts into their section.
@@ -2345,6 +2348,28 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
     setLocalChildSection(articleId || undefined);
   };
 
+  // "Random read": open a random long-form Demonology Atlas article, never the
+  // one already open.
+  const currentArticle =
+    subPage === "demonology-atlas" ? (onNavigate ? normalizedInitial.childSection : localChildSection) : null;
+  const openRandomRead = () => {
+    const id = randomArticleId(demonologyArticleIds, currentArticle);
+    if (id) navigateTo(id);
+  };
+  const randomReadButton = (
+    <button
+      type="button"
+      onClick={openRandomRead}
+      title="Open a random article from the Demonology Atlas"
+      aria-label="Random read"
+      className={`${RANDOM_BUTTON} ml-auto`}
+    >
+      <span aria-hidden="true">⚄</span>
+      <span className="sm:hidden">Random</span>
+      <span className="hidden sm:inline">Random read</span>
+    </button>
+  );
+
   const goHome = () => {
     if (onNavigate) {
       onNavigate("biblical");
@@ -2376,7 +2401,7 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
       <PageShell>
         <div className={TOP_BAR}>
           <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 py-3 sm:px-6 lg:px-10">
-            <button onClick={goHome} className={`${PILL_BUTTON} min-w-0`}>
+            <button onClick={goHome} className={`${PILL_BUTTON} shrink-0`}>
               <span aria-hidden="true">←</span>
               <span className="truncate">
                 <span className="sm:hidden">Atlas</span>
@@ -2386,6 +2411,7 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
             <span className="min-w-0 truncate text-[0.72rem] font-bold uppercase tracking-[0.12em] text-[#a89ec4]">
               <span aria-hidden="true">{tab.icon}</span> {tab.label}
             </span>
+            {randomReadButton}
           </div>
           {/* Every section one tap away, so moving between them doesn't need a
               trip back to the overview. */}
@@ -2475,6 +2501,7 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
             <span className="hidden truncate text-[0.72rem] font-bold uppercase tracking-[0.12em] text-[#a89ec4] sm:inline">
               Sacred Moral &amp; Mythic Atlas
             </span>
+            {randomReadButton}
           </div>
         </div>
       )}
@@ -2557,6 +2584,9 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
                 <Pill tone="cyan">Angelology</Pill>
                 <Pill tone="red">Demonology</Pill>
               </div>
+              <button type="button" onClick={openRandomRead} className={`${RANDOM_BUTTON} mt-6 px-5 py-2.5`}>
+                <span aria-hidden="true">⚄</span> Read a random article
+              </button>
             </div>
           </section>
 
