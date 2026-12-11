@@ -152,3 +152,17 @@ export function atlasPageKey(section, articleIds) {
   if (DEMONOLOGY_TAB_ALIASES.has(section) || articleIds.has(section)) return DEMONOLOGY_TAB;
   return section;
 }
+
+// ── Random read ────────────────────────────────────────────────────────────
+
+/**
+ * A random Demonology article id for the "Random read" button, never the one
+ * already open (`currentId`) so every press shows something new. `random`
+ * returns a number in [0, 1), like Math.random, so tests can pin the pick.
+ * Returns null when there is nothing to pick.
+ */
+export function randomArticleId(articleIds, currentId, random = Math.random) {
+  const pool = currentId ? articleIds.filter((id) => id !== currentId) : articleIds;
+  if (pool.length === 0) return null;
+  return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+}

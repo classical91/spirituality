@@ -9,6 +9,7 @@ import {
   nextSort,
   normalizeInitialSection,
   queryTerms,
+  randomArticleId,
   searchableText,
   sortRows,
 } from '../moralAtlas.js';
@@ -169,5 +170,37 @@ describe('demonology article URLs', () => {
     assert.deepEqual(resolve(codexSection('naamah')), { tab: 'infernal-codex', childSection: 'naamah' });
     // Codex ids that are not Atlas articles keep working too.
     assert.deepEqual(resolve('codex-ronove'), { tab: 'infernal-codex', childSection: 'ronove' });
+  });
+});
+
+describe('random read', () => {
+  it('picks from the article list using the random source', () => {
+    assert.equal(randomArticleId(['a', 'b', 'c'], null, () => 0), 'a');
+    assert.equal(randomArticleId(['a', 'b', 'c'], null, () => 0.5), 'b');
+    assert.equal(randomArticleId(['a', 'b', 'c'], null, () => 0.9999), 'c');
+  });
+
+  it('never repeats the article already open', () => {
+    for (const r of [0, 0.3, 0.6, 0.9999]) {
+      assert.notEqual(randomArticleId(['a', 'b', 'c'], 'b', () => r), 'b');
+    }
+  });
+
+  it('handles empty and single-article lists', () => {
+    assert.equal(randomArticleId([], null), null);
+    assert.equal(randomArticleId(['a'], 'a'), null);
+    assert.equal(randomArticleId(['a'], null), 'a');
+  });
+
+  it('only returns ids the atlas can deep-link to', () => {
+    const tabIds = new Set(['overview', 'demonology-atlas']);
+    const articleIds = new Set(demonologyArticleIds);
+    for (let i = 0; i < 50; i++) {
+      const id = randomArticleId(demonologyArticleIds, null);
+      assert.deepEqual(normalizeInitialSection(id, { tabIds, articleIds }), {
+        tab: 'demonology-atlas',
+        childSection: id,
+      });
+    }
   });
 });
