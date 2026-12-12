@@ -33,3 +33,8 @@ export function archaeoLinksFor(articleId, base = ARCHAEO_URL) {
   if (!base) return [];
   return (ARCHAEO_LINKS[articleId] || []).map((link) => ({ ...link, href: archaeoEntryUrl(link.entry, base) }));
 }
+
+// Sacred Moral Atlas sections (not demonology articles) that also show an
+// "In Archaeo" block. Archaeo may only link back from these or from
+// demonology article ids; src/data/__tests__/archaeoLinks.test.js checks it.
+export const ARCHAEO_SECTION_PANELS = ['angels'];

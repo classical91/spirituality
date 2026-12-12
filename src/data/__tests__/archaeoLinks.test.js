@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ARCHAEO_LINKS } from '../archaeoLinks.js';
 import { demonologyArticleIds } from '../demonologyIds.js';
-import { archaeoEntryUrl, archaeoLinksFor, normalizeBase } from '../../lib/archaeo.js';
+import { ARCHAEO_SECTION_PANELS, archaeoEntryUrl, archaeoLinksFor, normalizeBase } from '../../lib/archaeo.js';
 
 const LABELS = new Set([
   'appears in this text',
@@ -14,8 +14,8 @@ const LABELS = new Set([
 ]);
 
 describe('links back to Archaeo', () => {
-  it('only point from articles that exist', () => {
-    const ids = new Set(demonologyArticleIds);
+  it('only point from articles, or sections with a panel, that exist', () => {
+    const ids = new Set([...demonologyArticleIds, ...ARCHAEO_SECTION_PANELS]);
     for (const id of Object.keys(ARCHAEO_LINKS)) assert.ok(ids.has(id), `unknown article ${id}`);
   });
 
