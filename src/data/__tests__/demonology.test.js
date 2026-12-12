@@ -21,7 +21,9 @@ import {
   CODEX_TYPES,
   inCodexCategory,
 } from '../infernalCodex.js';
-import { searchIndex } from '../searchIndex.js';
+import { searchIndex, searchSections } from '../searchIndex.js';
+import { READING_POOL } from '../../lib/dailyReading.js';
+import { OUTPUT as SEARCH_NAMES_FILE, renderSearchNames } from '../../../scripts/demonologySearchNames.mjs';
 import { foldText, indexLetter, searchEntries, searchTerms } from '../../lib/demonologySearch.js';
 import { normalizeInitialSection } from '../../lib/moralAtlas.js';
 
@@ -326,14 +328,23 @@ describe('demonology deep links', () => {
     assert.deepEqual(normalizeInitialSection('infernal-codex', SECTION_LINKS), { tab: 'infernal-codex' });
   });
 
+  it('round-trips every Codex card through its ?section= URL', () => {
+    codexEntries.forEach((e) => {
+      assert.deepEqual(normalizeInitialSection(`codex-${e.id}`, SECTION_LINKS), { tab: 'infernal-codex', childSection: e.id });
+    });
+  });
+
   it('has no broken Sacred Moral Atlas links in the global search index', () => {
     const legacy = new Set(['angelology', 'demonology-atlas', 'demonology-portal', 'infernal-codex', 'infernalcodex']);
     searchIndex
       .filter((e) => e.portalId === 'biblical' && e.section)
       .forEach((e) => {
+        if (e.section.startsWith('codex-')) {
+          assert.ok(CODEX_IDS.has(e.section.slice(6)), `${e.id} links to unknown Codex card "${e.section}"`);
+          return;
+        }
         const ok = TAB_IDS.has(e.section) || ATLAS_IDS.has(e.section) || legacy.has(e.section);
         assert.ok(ok, `${e.id} links to unknown section "${e.section}"`);
-        if (e.section.startsWith('codex-')) assert.ok(CODEX_IDS.has(e.section.slice(6)), e.id);
       });
   });
 });
@@ -357,5 +368,51 @@ describe('timeline and comparison data', () => {
       assert.ok(d, `comparison row "${id}" does not exist`);
       assert.ok(d.classification && d.traditionGroups.length && d.associations?.length, `${id}: missing facets`);
     });
+  });
+});
+
+describe('global search coverage', () => {
+  const ids = (query) => searchSections(query, { limit: 50 }).map((e) => e.id);
+  const rowFor = (section) => searchIndex.filter((e) => e.portalId === 'biblical' && e.section === section).map((e) => e.id);
+  // "Abaddon (Apollyon)" is searched as its two names, as in the Atlas itself.
+  const nameParts = (name) => name.match(/^(.*?)\s*\((.*)\)$/)?.slice(1) ?? [name];
+
+  it('keeps the generated name list in sync with the article and card data', () => {
+    // Fails after a name, alias, role or title changes until
+    // `npm run search-names` rewrites src/data/demonologySearchNames.js.
+    assert.equal(readFileSync(SEARCH_NAMES_FILE, 'utf8'), renderSearchNames());
+  });
+
+  it('finds every Atlas article by its name and every alternate spelling', () => {
+    demons.forEach((d) => {
+      const rows = rowFor(d.id);
+      assert.ok(rows.length > 0, `no search row for ${d.id}`);
+      [...nameParts(d.name), ...(d.aliases || [])].forEach((name) => {
+        assert.ok(ids(name).some((id) => rows.includes(id)), `"${name}" does not find ${d.id}`);
+      });
+    });
+  });
+
+  it('finds every Codex card that has no article, by name and alias, at its deep link', () => {
+    codexEntries.filter((e) => !e.article).forEach((e) => {
+      const rows = rowFor(`codex-${e.id}`);
+      assert.equal(rows.length, 1, `codex-${e.id} should have exactly one row`);
+      [e.name, ...(e.aliases || [])].forEach((name) => {
+        assert.ok(ids(name).includes(rows[0]), `"${name}" does not find codex-${e.id}`);
+      });
+    });
+    assert.deepEqual(searchSections('Ronové')[0].section, 'codex-ronove');
+    assert.deepEqual(searchSections('Ronove').map((e) => e.id), searchSections('Ronové').map((e) => e.id));
+  });
+
+  it('lists a card with an Atlas article once, through the article', () => {
+    codexEntries.filter((e) => e.article).forEach((e) => {
+      assert.equal(rowFor(`codex-${e.id}`).length, 0, `codex-${e.id} duplicates its article's row`);
+    });
+  });
+
+  it('leaves the daily-reading rotation untouched', () => {
+    const generated = READING_POOL.filter((e) => /^(dma|icx)-/.test(e.id));
+    assert.deepEqual(generated, []);
   });
 });

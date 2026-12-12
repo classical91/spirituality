@@ -104,6 +104,20 @@ production build has no history to read — Railway builds from a snapshot, and
 CI checks out a single commit. `node scripts/pageUpdates.mjs --from-git`
 rebuilds every date from git history, given a full clone.
 
+## Demonology search names
+
+Home-page search finds every Demonology Atlas article and Infernal Codex card
+by name and alternate spelling, without loading that data up front, through a
+small generated extract, `src/data/demonologySearchNames.js`. After adding an
+article or Codex card, or changing a name, alias, Atlas role or Codex title,
+run:
+
+```bash
+npm run search-names
+```
+
+and commit the file. `npm test` fails while it is out of date.
+
 ## Continuous integration
 
 GitHub Actions runs `npm ci`, `npm run lint`, `npm test`, and `npm run build` on every push to `main` and every pull request — see `.github/workflows/ci.yml`. A red test fails the build, so a change that breaks a routing or data invariant cannot merge green.

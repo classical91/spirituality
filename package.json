@@ -12,7 +12,8 @@
     "test": "node --test \"src/**/*.test.js\" && vitest run",
     "stamp-pages": "node scripts/pageUpdates.mjs",
     "seed:wisdom": "node scripts/seedWisdomTeachers.mjs",
-    "test:ui": "vitest"
+    "test:ui": "vitest",
+    "search-names": "node scripts/demonologySearchNames.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

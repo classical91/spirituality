@@ -117,7 +117,8 @@ function CodexCard({ entry, expanded, onToggle, flash, onOpenArticle }) {
   );
 }
 
-export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedded = false }) {
+export default function InfernalCodex({ onBack, onNavigate, onEntryChange, initialEntry, embedded = false }) {
+  // The card named by ?section=codex-<id> (initialEntry), or null.
   const startEntry = initialEntry && BY_ID.has(initialEntry) ? initialEntry : null;
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
@@ -144,12 +145,25 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
     setIndexOpen(false);
   };
 
-  // Follow later changes to the deep-link target.
-  const [lastEntry, setLastEntry] = useState(initialEntry);
-  if (initialEntry !== lastEntry) {
-    setLastEntry(initialEntry);
-    if (initialEntry && BY_ID.has(initialEntry)) jumpToEntry(initialEntry);
+  // Follow later changes to the URL — Back/Forward, or a link from the Atlas.
+  // A card the visitor opened here is already current, so its own URL update
+  // does not jump to it again (which would clear their search and filters).
+  const [lastEntry, setLastEntry] = useState(startEntry);
+  if (startEntry !== lastEntry) {
+    setLastEntry(startEntry);
+    if (startEntry !== activeIndexId) {
+      if (startEntry) jumpToEntry(startEntry);
+      else setActiveIndexId(null);
+    }
   }
+
+  // The current card (the one jumped to from the index or directory, or the
+  // last explanation opened) goes into the URL so it can be shared, and
+  // Back/Forward move between cards. Changes that came from the URL already
+  // match it and are not reported back.
+  useEffect(() => {
+    if (onEntryChange && activeIndexId !== startEntry) onEntryChange(activeIndexId);
+  }, [activeIndexId, startEntry, onEntryChange]);
 
   const visible = useMemo(() => {
     const filtered = codexEntries.filter((e) => {
@@ -175,6 +189,9 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
   }, [visible, activeCategory]);
 
   const toggle = (id) => {
+    // Opening a card makes it current; closing the current card clears it.
+    if (!expanded.has(id)) setActiveIndexId(id);
+    else if (id === activeIndexId) setActiveIndexId(null);
     setExpanded((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);

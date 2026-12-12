@@ -198,12 +198,17 @@ export default function App() {
   // floating Home button shows on every other screen but not on home itself.
   let homeView = false;
   const content = renderRoute();
+  // The boundary is keyed on the page actually shown. Legacy routes rewrite
+  // the URL while rendering, so /demonology?section=x is already
+  // /sacred-moral-atlas by now; keying on that keeps the first navigation
+  // inside the page from remounting it.
+  const boundaryKey = typeof window === 'undefined' ? path : window.location.pathname;
   const pageId = currentPageId();
   return (
     <>
       {/* Keyed on the route so navigating away clears a previous failure: the
           boundary remounts and the new page gets a clean render. */}
-      <PortalErrorBoundary key={path} onGoHome={goHome}>
+      <PortalErrorBoundary key={boundaryKey} onGoHome={goHome}>
         {/* Inside Suspense so the date arrives with the page, not under the
             loading screen. */}
         <Suspense fallback={<AppLoadingScreen />}>
@@ -389,7 +394,16 @@ export default function App() {
     if (typeof window !== 'undefined') {
       window.history.replaceState({}, '', `${BIBLICAL_ROUTE}?section=${encodeURIComponent(section)}`);
     }
-    return <BibleConceptAtlas onBack={goHome} onNavigate={goPortal} initialSection={section} />;
+    // Same key as the canonical route renders, so the Atlas stays mounted when
+    // the visitor then opens another article.
+    return (
+      <BibleConceptAtlas
+        key={`${BIBLICAL_ROUTE}?${atlasPageKey(section, DEMONOLOGY_ARTICLE_IDS)}`}
+        onBack={goHome}
+        onNavigate={goPortal}
+        initialSection={section}
+      />
+    );
   }
   if (path === '/inferno' || path === '/dante-inferno') {
     if (typeof window !== 'undefined') {
@@ -401,7 +415,14 @@ export default function App() {
     if (typeof window !== 'undefined') {
       window.history.replaceState({}, '', `${BIBLICAL_ROUTE}?section=infernal-codex`);
     }
-    return <BibleConceptAtlas onBack={goHome} onNavigate={goPortal} initialSection="infernal-codex" />;
+    return (
+      <BibleConceptAtlas
+        key={`${BIBLICAL_ROUTE}?${atlasPageKey('infernal-codex', DEMONOLOGY_ARTICLE_IDS)}`}
+        onBack={goHome}
+        onNavigate={goPortal}
+        initialSection="infernal-codex"
+      />
+    );
   }
 
   if (path !== '/' && !portals.some((p) => p.path === path)) {

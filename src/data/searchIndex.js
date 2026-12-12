@@ -4,6 +4,8 @@ import { spiritualTopicSearchEntries } from './spiritualTopics.js';
 import { relationshipSearchEntries } from './relationshipIndex.js';
 import { emotionSearchEntries } from './emotions.js';
 import { foldText } from '../lib/demonologySearch.js';
+import { codexSection } from '../lib/moralAtlas.js';
+import { atlasSearchNames, codexSearchNames } from './demonologySearchNames.js';
 //
 // Each entry surfaces a section *inside* a portal, so a query like
 // "abandonment" can return Heart Chakra, Attachment Theory, and the
@@ -18,7 +20,7 @@ import { foldText } from '../lib/demonologySearch.js';
 //   tags:      free-form keywords the search matches against
 //   lens:      'Symbolic' | 'Psychological' | 'Historical' | 'Wellness' | 'Reflection'
 
-export const searchIndex = [
+const curatedIndex = [
   // ─── Chakra Visualizer ───────────────────────────────────────────────
   { id: 'chakra-root',        portalId: 'chakra', section: 'root',        title: 'Root Chakra (Muladhara)',     summary: 'Safety, survival, grounding, belonging to the body and the earth.',                          tags: ['safety','survival','grounding','fear','body','red','earth','tribe','home'],                lens: 'Symbolic' },
   { id: 'chakra-sacral',      portalId: 'chakra', section: 'sacral',      title: 'Sacral Chakra (Svadhisthana)',summary: 'Emotion, pleasure, creativity, sensuality, and healthy flow of feeling.',                    tags: ['emotion','sexuality','pleasure','creativity','flow','orange','water','desire'],            lens: 'Symbolic' },
@@ -249,7 +251,7 @@ export const searchIndex = [
   { id: 'dm-jinn', portalId: 'biblical', section: 'jinn', title: 'Jinn', summary: 'A free-willed created order of smokeless fire — not demons by definition.', tags: ['jinn','djinn','genie','ifrit','islam','quran'], lens: 'Historical' },
   { id: 'dm-mara', portalId: 'biblical', section: 'mara', title: 'Mara (Buddhism)', summary: 'The Buddhist lord of death and desire who tempted the Buddha.', tags: ['mara','buddhism','temptation','death','bodhi tree'], lens: 'Historical' },
   { id: 'dm-asuras', portalId: 'biblical', section: 'asuras', title: 'Asuras', summary: 'Rivals of the Vedic and Puranic gods — once an honorific, not simply demons.', tags: ['asura','asuras','devas','hinduism','buddhism','jainism'], lens: 'Historical' },
-  { id: 'dm-rakshasas', portalId: 'biblical', section: 'rakshasas', title: 'Rakshasas', summary: 'Shape-shifting night-beings of the Ramayana and Mahabharata.', tags: ['rakshasa','rakshasas','rākṣasa','rākṣasas','ravana','ramayana','hinduism'], lens: 'Historical' },
+  { id: 'dm-rakshasas', portalId: 'biblical', section: 'rakshasas', title: 'Rakshasas', summary: 'Shape-shifting night-beings of the Ramayana and Mahabharata.', tags: ['rakshasa','rakshasas','ravana','ramayana','hinduism'], lens: 'Historical' },
   { id: 'dm-pretas', portalId: 'biblical', section: 'pretas', title: 'Pretas (hungry ghosts)', summary: 'The hungry dead of Hindu and Buddhist tradition.', tags: ['preta','hungry ghost','gaki','buddhism','ghost festival'], lens: 'Historical' },
   { id: 'dm-jiangshi', portalId: 'biblical', section: 'jiangshi', title: 'Jiangshi', summary: 'The stiff reanimated corpse of Chinese folklore.', tags: ['jiangshi','hopping vampire','china','corpse','ghost'], lens: 'Historical' },
   { id: 'dm-yokai', portalId: 'biblical', section: 'yokai', title: 'Yokai', summary: 'Japan\'s vast, morally mixed world of uncanny creatures.', tags: ['yokai','youkai','japan','folklore','kappa','tsukumogami'], lens: 'Historical' },
@@ -334,6 +336,34 @@ export const searchIndex = [
   // from the emotions catalog so a new word there is searchable automatically.
   ...emotionSearchEntries,
 ];
+
+// Every Demonology Atlas article and Infernal Codex card is findable by its
+// name and alternate spellings. Curated rows above keep their own title and
+// summary and gain the article's names as tags; an article without a curated
+// row, and a Codex card with no article, get a plain row of their own. These
+// rows are search targets only (readingPool: false), so the daily-reading
+// rotation is unchanged.
+function withDemonologyNames(rows) {
+  const namesById = new Map(atlasSearchNames.map(([id, name, aliases]) => [id, [name, ...aliases]]));
+  const covered = new Set();
+  const out = rows.map((row) => {
+    const names = row.portalId === 'biblical' && namesById.get(row.section);
+    if (!names) return row;
+    covered.add(row.section);
+    const tags = [...row.tags, ...names.filter((n) => !row.tags.includes(n))];
+    return { ...row, tags };
+  });
+  atlasSearchNames.forEach(([id, name, aliases, role]) => {
+    if (covered.has(id)) return;
+    out.push({ id: `dma-${id}`, portalId: 'biblical', section: id, title: name, summary: role, tags: [...aliases], lens: 'Historical', readingPool: false });
+  });
+  codexSearchNames.forEach(([id, name, aliases, title]) => {
+    out.push({ id: `icx-${id}`, portalId: 'biblical', section: codexSection(id), title: name, summary: `${title} — Infernal & Mythic Codex`, tags: [...aliases], lens: 'Historical', readingPool: false });
+  });
+  return out;
+}
+
+export const searchIndex = withDemonologyNames(curatedIndex);
 
 // Folded (lower-cased, diacritic- and transliteration-mark-free) copies of
 // each entry's searchable text, computed once per entry so a keystroke does

@@ -157,11 +157,18 @@ describe('demonology article URLs', () => {
     ['naamah', 'samael', 'mara', 'ars-goetia', 'demonology-portal'].forEach((section) => {
       assert.equal(key(section), atlasKey, section);
     });
-    // Any other section, a Codex card included, is a page of its own.
-    ['virtues', 'angels', 'infernal-codex', codexSection('naamah'), codexSection('baal'), 'overview'].forEach((section) => {
+    // The Codex and all its cards share a key of their own, for the same reason.
+    const codexKey = key('infernal-codex');
+    [codexSection('naamah'), codexSection('baal'), codexSection('ronove'), 'infernalcodex'].forEach((section) => {
+      assert.equal(key(section), codexKey, section);
+    });
+    // Every other section is a page of its own.
+    ['virtues', 'angels', 'infernal-codex', 'overview'].forEach((section) => {
       assert.notEqual(key(section), atlasKey, section);
     });
-    assert.notEqual(key(codexSection('naamah')), key(codexSection('baal')));
+    ['virtues', 'angels', 'demonology-atlas', 'naamah', 'overview'].forEach((section) => {
+      assert.notEqual(key(section), codexKey, section);
+    });
     assert.equal(key(undefined), '');
   });
 

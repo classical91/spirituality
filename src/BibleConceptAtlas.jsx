@@ -757,6 +757,7 @@ function SectionPageContent({
   onEmbeddedNavigate,
   embeddedInitialSection,
   onArticleChange,
+  onCodexEntryChange,
   onOpenSection,
 }) {
   // Rows of a section after its drop-down filters, and the bar that sets them.
@@ -950,6 +951,7 @@ function SectionPageContent({
           embedded
           initialEntry={embeddedInitialSection}
           onNavigate={onEmbeddedNavigate}
+          onEntryChange={onCodexEntryChange}
         />
       </Suspense>
     );
@@ -1346,6 +1348,16 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
     setLocalChildSection(articleId || undefined);
   };
 
+  // The same for the Infernal Codex: the current card is ?section=codex-<id>,
+  // or ?section=infernal-codex when none is.
+  const changeCodexEntry = (entryId) => {
+    if (onNavigate) {
+      onNavigate("biblical", { section: entryId ? codexSection(entryId) : "infernal-codex", scroll: false });
+      return;
+    }
+    setLocalChildSection(entryId || undefined);
+  };
+
   // "Random read": open a random long-form Demonology Atlas article, never the
   // one already open.
   const currentArticle =
@@ -1479,6 +1491,7 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
               onEmbeddedNavigate={navigateEmbedded}
               embeddedInitialSection={onNavigate ? normalizedInitial.childSection : localChildSection}
               onArticleChange={changeDemonologyArticle}
+              onCodexEntryChange={changeCodexEntry}
               filters={filters}
               onFilterChange={setFilter}
               onClearFilters={clearFilters}
