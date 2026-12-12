@@ -166,3 +166,72 @@ export function randomArticleId(articleIds, currentId, random = Math.random) {
   if (pool.length === 0) return null;
   return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
 }
+
+// ── Filters ────────────────────────────────────────────────────────────────
+
+const asList = (value) => (Array.isArray(value) ? value : value == null || value === '' ? [] : [value]);
+
+/**
+ * The values a facet offers for these rows, most common first, each with how
+ * many rows carry it. `getValues(row)` returns one value or a list.
+ */
+export function facetOptions(rows, getValues) {
+  const counts = new Map();
+  for (const row of rows) {
+    for (const value of new Set(asList(getValues(row)))) counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => b.count - a.count || collator.compare(String(a.value), String(b.value)));
+}
+
+/**
+ * Keep rows matching every selected facet. `selected` maps a facet key to the
+ * chosen value; an empty or missing choice leaves that facet unfiltered.
+ */
+export function applyFacetFilters(rows, facets, selected = {}) {
+  const active = facets.filter((facet) => selected[facet.key]);
+  if (active.length === 0) return rows;
+  return rows.filter((row) => active.every((facet) => asList(facet.values(row)).includes(selected[facet.key])));
+}
+
+/** "Heavenly / cardinal virtue" → ["Heavenly", "Cardinal"]. */
+export function virtueFamilies(family) {
+  return String(family ?? '')
+    .replace(/\s*virtues?$/i, '')
+    .split('/')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1));
+}
+
+// ── CSV export ─────────────────────────────────────────────────────────────
+
+function csvField(value) {
+  const text = Array.isArray(value) ? value.join('; ') : value == null ? '' : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/**
+ * Rows as CSV text, one column per table column. A column's `csv(row)` wins
+ * over its `value(row)`, so cells can export readable text (source labels
+ * rather than ids). Lines end in CRLF, as RFC 4180 and Excel expect.
+ */
+export function toCSV(columns, rows) {
+  const lines = [columns.map((column) => csvField(column.label))];
+  for (const row of rows) {
+    lines.push(columns.map((column) => csvField((column.csv ?? column.value)(row))));
+  }
+  return lines.map((line) => line.join(',')).join('\r\n') + '\r\n';
+}
+
+/** A file name for a table's CSV: "Sacred Moral Atlas – Virtues" → "sacred-moral-atlas-virtues.csv". */
+export function csvFileName(name) {
+  const slug = String(name)
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return `${slug || 'table'}.csv`;
+}
