@@ -1,9 +1,39 @@
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
-import { prayerThemesCategories, prayerTextByTitle } from "./data/prayerThemes";
-import { angels, ANGEL_FILTERS } from "./data/angels";
+import { prayerThemesCategories } from "./data/prayerThemes";
+import {
+  commandments,
+  demonClassification,
+  demons,
+  inferno,
+  loveDeities,
+  prayerData,
+  sinMap,
+  sins,
+  virtues,
+  wheelBodySymptoms,
+  wheelEmotions,
+  wheelMindPatterns,
+  wheelSoulIssues,
+  wheelSpiritRealities,
+  atlasAngels,
+  atlasTimeline,
+  soulSpiritBodyMap,
+} from "./data/moralAtlas";
+import { ANGEL_FILTERS } from "./data/angels";
+import { SOURCE_TYPES, sourceLabel } from "./data/moralAtlasSources";
+import { DataTable, FilterBar, ViewToggle } from "./moralAtlas/DataTable";
+import { EmptyResults, Pill, SourceBadges } from "./moralAtlas/ui";
 import { demonologyArticleIds } from "./data/demonologyIds";
 import { readJSON, writeJSON } from "./lib/storage";
-import { codexSection, demonologySection, filterByQuery, nextSort, normalizeInitialSection, randomArticleId, sortRows } from "./lib/moralAtlas";
+import {
+  applyFacetFilters,
+  codexSection,
+  demonologySection,
+  filterByQuery,
+  normalizeInitialSection,
+  randomArticleId,
+  virtueFamilies,
+} from "./lib/moralAtlas";
 
 // The two embedded atlases (and the ~300 KB demonology article set behind the
 // first) load only when their section is opened.
@@ -22,6 +52,7 @@ const tabs = [
   { id: "infernal-codex", label: "Infernal Codex", icon: "✦" },
   { id: "prayers", label: "Prayer Themes", icon: "✿" },
   { id: "map", label: "Sin Map", icon: "⌁" },
+  { id: "timeline", label: "Timeline", icon: "⧗" },
   { id: "wheel", label: "Soul · Spirit · Body", icon: "◈" },
   { id: "love-deities", label: "Love Deities", icon: "♀" },
 ];
@@ -30,1022 +61,6 @@ const embeddedAtlasTabs = new Set(["demonology-atlas", "infernal-codex"]);
 const SECTION_LINKS = {
   tabIds: new Set(tabs.map((tab) => tab.id)),
   articleIds: new Set(demonologyArticleIds),
-};
-
-const commandments = [
-  {
-    id: 1,
-    title: "No other gods before God",
-    short: "Worship and allegiance",
-    scripture: "Exodus 20:3",
-    focus: "Loyalty of the heart. What has ultimate authority over desire, fear, and identity?",
-    reflection: "Where do I give something created the power that belongs only to God?",
-    virtue: "Faithfulness",
-    linkedSin: "Pride / Idolatry",
-    plain: "Do not make a created thing your final source of meaning.",
-  },
-  {
-    id: 2,
-    title: "Do not make idols",
-    short: "Images, substitutes, false devotion",
-    scripture: "Exodus 20:4–6",
-    focus: "The danger of replacing living devotion with a controllable image, ritual, object, or obsession.",
-    reflection: "Am I relating to truth directly, or worshiping a symbol of it?",
-    virtue: "Reverence",
-    linkedSin: "Pride / Greed",
-    plain: "Do not shrink the divine into something you can own, control, or manipulate.",
-  },
-  {
-    id: 3,
-    title: "Do not misuse God's name",
-    short: "Speech, vows, sacred language",
-    scripture: "Exodus 20:7",
-    focus: "Integrity between sacred words and actual character.",
-    reflection: "Do my words carry truth, or am I using holy language to cover ego?",
-    virtue: "Truthfulness",
-    linkedSin: "Pride / False witness",
-    plain: "Do not use sacred language carelessly, manipulatively, or falsely.",
-  },
-  {
-    id: 4,
-    title: "Remember the Sabbath",
-    short: "Rest, rhythm, worship",
-    scripture: "Exodus 20:8–11",
-    focus: "A boundary against endless productivity, anxiety, and self-importance.",
-    reflection: "Do I live like everything depends on my striving?",
-    virtue: "Trust / Temperance",
-    linkedSin: "Greed / Sloth distortion",
-    plain: "Keep a sacred rhythm of rest, worship, and restoration.",
-  },
-  {
-    id: 5,
-    title: "Honor your father and mother",
-    short: "Lineage, gratitude, order",
-    scripture: "Exodus 20:12",
-    focus: "Respect for origin, family responsibility, and generational order without excusing harm.",
-    reflection: "Can I honor what gave me life while still keeping wise boundaries?",
-    virtue: "Gratitude / Justice",
-    linkedSin: "Pride / Wrath",
-    plain: "Respect the people and structures that carried life to you, while acting with wisdom.",
-  },
-  {
-    id: 6,
-    title: "Do not murder",
-    short: "Life, hatred, violence",
-    scripture: "Exodus 20:13",
-    focus: "Protection of life, and the inner roots of contempt, cruelty, and rage.",
-    reflection: "Where do I dehumanize someone in my thoughts, words, or actions?",
-    virtue: "Patience / Mercy",
-    linkedSin: "Wrath",
-    plain: "Do not destroy innocent life; guard against hatred that moves toward harm.",
-  },
-  {
-    id: 7,
-    title: "Do not commit adultery",
-    short: "Covenant, fidelity, desire",
-    scripture: "Exodus 20:14",
-    focus: "The protection of trust, intimacy, promise, and relational holiness.",
-    reflection: "Is my desire serving covenant, or consuming another person?",
-    virtue: "Chastity / Faithfulness",
-    linkedSin: "Lust",
-    plain: "Do not violate committed love through betrayal or possessive desire.",
-  },
-  {
-    id: 8,
-    title: "Do not steal",
-    short: "Property, dignity, fairness",
-    scripture: "Exodus 20:15",
-    focus: "Respect for what belongs to another: possessions, labor, time, trust, and dignity.",
-    reflection: "Where do I take what is not freely given?",
-    virtue: "Justice / Charity",
-    linkedSin: "Greed",
-    plain: "Do not take what belongs to another person.",
-  },
-  {
-    id: 9,
-    title: "Do not bear false witness",
-    short: "Truth, testimony, reputation",
-    scripture: "Exodus 20:16",
-    focus: "Truthfulness in speech, especially when another person's reputation or justice is at stake.",
-    reflection: "Do my words reveal reality or reshape it for advantage?",
-    virtue: "Honesty / Integrity",
-    linkedSin: "Envy / Pride",
-    plain: "Do not lie against your neighbor or distort truth for gain.",
-  },
-  {
-    id: 10,
-    title: "Do not covet",
-    short: "Desire, comparison, craving",
-    scripture: "Exodus 20:17",
-    focus: "The hidden interior commandment: the heart's relationship to desire, comparison, and entitlement.",
-    reflection: "Can I desire good things without resenting another person's good?",
-    virtue: "Contentment / Gratitude",
-    linkedSin: "Envy / Greed",
-    plain: "Do not let comparison turn desire into resentment or grasping.",
-  },
-];
-
-const virtues = [
-  {
-    title: "Humility",
-    family: "Heavenly virtue",
-    opposite: "Pride",
-    summary: "Seeing yourself truthfully without self-erasure or self-exaltation.",
-    practice: "Receive correction without collapse. Give credit without needing to be center-stage.",
-    shadow: "Fake humility can become another form of pride.",
-  },
-  {
-    title: "Charity",
-    family: "Heavenly / theological virtue",
-    opposite: "Greed",
-    summary: "Love that gives, protects, and seeks the good of another.",
-    practice: "Ask: what is the loving action, not just the emotionally intense action?",
-    shadow: "Giving without wisdom can become self-abandonment.",
-  },
-  {
-    title: "Chastity",
-    family: "Heavenly virtue",
-    opposite: "Lust",
-    summary: "Integrated desire. Sexual energy ordered by love, dignity, and truth.",
-    practice: "Notice whether desire is honoring a person or reducing them to a feeling.",
-    shadow: "Chastity is not hatred of the body; it is reverence for the person.",
-  },
-  {
-    title: "Gratitude",
-    family: "Heavenly virtue",
-    opposite: "Envy",
-    summary: "The ability to recognize received good without comparison poisoning it.",
-    practice: "Name what is already present before chasing what is absent.",
-    shadow: "Gratitude should not be used to deny real grief or injustice.",
-  },
-  {
-    title: "Temperance",
-    family: "Heavenly / cardinal virtue",
-    opposite: "Gluttony",
-    summary: "Healthy measure. The power to enjoy without being ruled by appetite.",
-    practice: "Pause before excess and ask: is this nourishing me or numbing me?",
-    shadow: "Over-control can become fear disguised as discipline.",
-  },
-  {
-    title: "Patience",
-    family: "Heavenly virtue",
-    opposite: "Wrath",
-    summary: "Strength that does not need immediate revenge, discharge, or domination.",
-    practice: "Create space between the trigger and the response.",
-    shadow: "Patience does not mean tolerating abuse or avoiding necessary action.",
-  },
-  {
-    title: "Diligence",
-    family: "Heavenly virtue",
-    opposite: "Sloth",
-    summary: "Faithful effort toward what is good, even when motivation is low.",
-    practice: "Do the next honest action instead of waiting for perfect inspiration.",
-    shadow: "Diligence can become burnout when it loses rest and love.",
-  },
-  {
-    title: "Prudence",
-    family: "Cardinal virtue",
-    opposite: "Foolishness",
-    summary: "Clear judgment about what is good and how to act in the real situation.",
-    practice: "Slow down enough to see consequences, context, and timing.",
-    shadow: "Overthinking can impersonate prudence.",
-  },
-  {
-    title: "Justice",
-    family: "Cardinal virtue",
-    opposite: "Injustice",
-    summary: "Giving God, others, and yourself what is rightly due.",
-    practice: "Ask what is fair, truthful, and owed here.",
-    shadow: "Justice without mercy can become cold punishment.",
-  },
-  {
-    title: "Fortitude",
-    family: "Cardinal virtue",
-    opposite: "Cowardice",
-    summary: "Courage to remain faithful to the good under pressure.",
-    practice: "Choose the right action even when fear is present.",
-    shadow: "Recklessness is not courage; it is impulse wearing armor.",
-  },
-  {
-    title: "Faith",
-    family: "Theological virtue",
-    opposite: "Unbelief / despair distortion",
-    summary: "Trustful orientation toward God beyond what you can fully control.",
-    practice: "Act from trust, not just from proof-seeking.",
-    shadow: "Faith should not become denial of reality or responsibility.",
-  },
-  {
-    title: "Hope",
-    family: "Theological virtue",
-    opposite: "Despair",
-    summary: "Confidence that goodness and redemption remain possible.",
-    practice: "Keep moving toward the good without demanding instant evidence.",
-    shadow: "Hope is not passive fantasy; it needs faithful movement.",
-  },
-];
-
-const sins = [
-  {
-    title: "Pride",
-    latin: "Superbia",
-    desire: "To be supreme, untouchable, or self-created.",
-    distortion: "Identity becomes inflated. Correction feels like death. God and neighbor become rivals.",
-    antidote: "Humility",
-    watch: "Needing to be right, seen, superior, or immune to accountability.",
-    commandment: "No other gods / No idols",
-    dante: "Often reflected through Lucifer's fall and the deeper logic of rebellion.",
-    demon: "Lucifer",
-  },
-  {
-    title: "Greed",
-    latin: "Avaritia",
-    desire: "To possess, accumulate, and secure the self through having.",
-    distortion: "Good things become substitutes for trust. People become resources.",
-    antidote: "Charity",
-    watch: "Fear of enough, hoarding, using others, worshiping gain.",
-    commandment: "Do not steal / Do not covet",
-    dante: "Circle 4: Avarice and prodigality.",
-    demon: "Mammon",
-  },
-  {
-    title: "Lust",
-    latin: "Luxuria",
-    desire: "To consume beauty, pleasure, or intimacy without covenantal love.",
-    distortion: "The person becomes an object for feeling, fantasy, power, or escape.",
-    antidote: "Chastity",
-    watch: "Intensity without responsibility; desire without dignity.",
-    commandment: "Do not commit adultery / Do not covet",
-    dante: "Circle 2: Lust, blown by restless winds.",
-    demon: "Asmodeus",
-  },
-  {
-    title: "Envy",
-    latin: "Invidia",
-    desire: "To have another person's good or to resent that they have it.",
-    distortion: "Another person's blessing feels like your diminishment.",
-    antidote: "Gratitude",
-    watch: "Comparison, resentment, secret pleasure when someone falls.",
-    commandment: "Do not covet / Do not bear false witness",
-    dante: "More central in Purgatorio than Inferno, but the logic overlaps with coveting.",
-    demon: "Leviathan",
-  },
-  {
-    title: "Gluttony",
-    latin: "Gula",
-    desire: "To over-consume comfort, sensation, food, drink, or stimulation.",
-    distortion: "Appetite becomes a master instead of a servant.",
-    antidote: "Temperance",
-    watch: "Numbing, excess, compulsive consumption, inability to stop.",
-    commandment: "Sabbath rhythm / No idols",
-    dante: "Circle 3: Gluttony, cold filthy rain and mire.",
-    demon: "Beelzebub",
-  },
-  {
-    title: "Wrath",
-    latin: "Ira",
-    desire: "To punish, dominate, retaliate, or discharge pain as destruction.",
-    distortion: "Justice becomes revenge; pain becomes permission to harm.",
-    antidote: "Patience",
-    watch: "Contempt, revenge fantasies, explosive reaction, cold resentment.",
-    commandment: "Do not murder / Honor father and mother",
-    dante: "Circle 5: Wrath and sullenness in the Styx.",
-    demon: "Satan",
-  },
-  {
-    title: "Sloth",
-    latin: "Acedia",
-    desire: "To avoid the weight of love, responsibility, effort, or spiritual growth.",
-    distortion: "The soul grows passive toward its own good.",
-    antidote: "Diligence",
-    watch: "Avoidance, numbness, procrastination, spiritual heaviness, wasted gifts.",
-    commandment: "Remember the Sabbath, properly understood as holy rest not avoidance.",
-    dante: "Not one simple Inferno circle; acedia is developed strongly in medieval moral theology.",
-    demon: "Belphegor",
-  },
-];
-
-const inferno = [
-  {
-    circle: 1,
-    title: "Limbo",
-    category: "Virtuous pagans / unbaptized",
-    meaning: "A realm of natural virtue without the fullness of divine vision.",
-    imagery: "A noble castle and sorrow without torment.",
-    link: "Human goodness without salvation, in Dante's medieval Christian imagination.",
-  },
-  {
-    circle: 2,
-    title: "Lust",
-    category: "Incontinence",
-    meaning: "Desire that overpowers reason and covenant.",
-    imagery: "Souls blown by violent winds, mirroring restless passion.",
-    link: "Connects directly with the deadly sin of lust.",
-  },
-  {
-    circle: 3,
-    title: "Gluttony",
-    category: "Incontinence",
-    meaning: "Appetite without measure, pleasure turned into degradation.",
-    imagery: "Cold rain, mud, filth, and Cerberus.",
-    link: "Connects directly with the deadly sin of gluttony.",
-  },
-  {
-    circle: 4,
-    title: "Greed",
-    category: "Incontinence",
-    meaning: "Disordered relationship to wealth: hoarding and wasting.",
-    imagery: "Souls pushing heavy weights against each other.",
-    link: "Connects directly with avarice/greed.",
-  },
-  {
-    circle: 5,
-    title: "Wrath",
-    category: "Incontinence",
-    meaning: "Anger expressed as violence or buried as sullen resentment.",
-    imagery: "The river Styx, fighting above the swamp and choking below it.",
-    link: "Connects directly with wrath.",
-  },
-  {
-    circle: 6,
-    title: "Heresy",
-    category: "Lower Hell begins",
-    meaning: "A false doctrine about ultimate reality, especially the soul and resurrection in Dante's context.",
-    imagery: "Fiery tombs holding heretics.",
-    link: "More doctrinal than one-to-one with the seven deadly sins.",
-  },
-  {
-    circle: 7,
-    title: "Violence",
-    category: "Malice",
-    meaning: "Violence against neighbor, self, God, nature, and art/order.",
-    imagery: "Boiling blood, the wood of suicides, and burning sand.",
-    link: "Often overlaps with wrath, despair, and rebellion.",
-  },
-  {
-    circle: 8,
-    title: "Fraud",
-    category: "Malice through deception",
-    meaning: "The abuse of reason, speech, office, trust, and influence.",
-    imagery: "Malebolge: ten ditches of corrupt social exchange.",
-    link: "Connects with lying, manipulation, hypocrisy, and corrupt ambition.",
-  },
-  {
-    circle: 9,
-    title: "Treachery",
-    category: "Deepest malice",
-    meaning: "Betrayal of special trust: family, community, guests, benefactors, and God.",
-    imagery: "Cocytus, a frozen lake; Satan trapped in ice at the center.",
-    link: "Dante places betrayal below passion because it corrupts love and trust deliberately.",
-  },
-];
-
-const demons = [
-  {
-    name: "Lucifer",
-    sin: "Pride",
-    tradition: "Binsfeld / Dante / Christian literary demonology",
-    association: "Pride as self-exaltation, rebellion, and the refusal to receive being as gift.",
-    note: "Often treated as the archetype of pride because of the fall-from-heaven motif.",
-    clarity: "This is a theological-literary association, not a simple Bible verse equation.",
-  },
-  {
-    name: "Mammon",
-    sin: "Greed",
-    tradition: "New Testament language + later demonology",
-    association: "Wealth, avarice, and the spiritual danger of serving gain as master.",
-    note: "In Matthew 6:24, Mammon represents wealth as a rival master; later demonology personifies it.",
-    clarity: "Best shown as 'wealth personified' rather than just a monster character.",
-  },
-  {
-    name: "Asmodeus",
-    sin: "Lust",
-    tradition: "Tobit / Binsfeld demonology",
-    association: "Disordered sexual desire, possessiveness, and destructive passion.",
-    note: "Asmodeus appears in Tobit and later becomes strongly connected with lust in demonological lists.",
-    clarity: "Great card for explaining how desire becomes domination.",
-  },
-  {
-    name: "Leviathan",
-    sin: "Envy",
-    tradition: "Biblical sea monster imagery + Binsfeld demonology",
-    association: "Envy, twisting, rivalry, chaos, and resentment of another's good.",
-    note: "Biblically, Leviathan is a chaos-beast image; demonology later maps it to envy.",
-    clarity: "Use as symbolic theology/mythic imagery, not a neat doctrine box.",
-  },
-  {
-    name: "Beelzebub / Beelzebul",
-    sin: "Gluttony",
-    tradition: "Gospels + Binsfeld demonology",
-    association: "Corruption of appetite, filth, decay, and consuming excess.",
-    note: "In the Gospels, Beelzebul is called a ruler of demons by Jesus' opponents; later lists connect Beelzebub with gluttony.",
-    clarity: "The Gospel reference and the deadly-sin pairing come from different layers of tradition.",
-  },
-  {
-    name: "Satan",
-    sin: "Wrath",
-    tradition: "Biblical adversary + Binsfeld demonology",
-    association: "Accusation, opposition, hatred, rage, and spiritual adversarial force.",
-    note: "In Binsfeld's seven-princes list, Satan is mapped to wrath.",
-    clarity: "Biblically, Satan is broader than wrath alone: adversary, tempter, accuser.",
-  },
-  {
-    name: "Belphegor",
-    sin: "Sloth",
-    tradition: "Binsfeld demonology / later occult literature",
-    association: "Acedia, spiritual laziness, avoidance, clever excuses, and wasted gifts.",
-    note: "Useful as the 'comfort trap' card: ease that drains purpose.",
-    clarity: "More demonological folklore than central biblical figure.",
-  },
-  {
-    name: "Abaddon / Apollyon",
-    sin: "Destruction",
-    tradition: "Revelation imagery",
-    association: "The abyss, destruction, and apocalyptic judgment imagery.",
-    note: "Good for a separate 'biblical names' section because it is not one of Binsfeld's seven sin princes.",
-    clarity: "Do not force it into the seven deadly sins; treat it as apocalyptic symbolism.",
-  },
-  {
-    name: "Legion",
-    sin: "Fragmentation / possession motif",
-    tradition: "Gospel narrative",
-    association: "A many-voiced condition of disorder, bondage, and loss of self-command.",
-    note: "Works well as a narrative case study, not a formal demonology rank.",
-    clarity: "Use carefully: it is a Gospel episode, not a moral category by itself.",
-  },
-  {
-    name: "Azazel",
-    sin: "Scapegoat / wilderness motif",
-    tradition: "Leviticus imagery + later interpretation",
-    association: "Removal of sin, wilderness, impurity, and later demonological speculation.",
-    note: "Could be a symbolic card for projection, exile, and carried guilt.",
-    clarity: "There are different interpretations; label it as debated.",
-  },
-];
-
-// Comprehensive comparative classification of the seven deadly sins and the
-// demon "princes" assigned to each by the two main historical schemes. The two
-// schemes disagree on several pairings — the table makes those divergences
-// visible rather than presenting one list as definitive doctrine.
-const demonClassification = [
-  {
-    sin: "Pride",
-    latin: "Superbia",
-    binsfeld: "Lucifer",
-    lanterne: "Lucifer",
-    virtue: "Humility",
-    dante: "Logic of the fall; Satan frozen at the center (Circle 9)",
-    agree: true,
-    note: "Both schemes agree: pride is the root rebellion, archetypally Lucifer's refusal to receive being as gift.",
-  },
-  {
-    sin: "Greed",
-    latin: "Avaritia",
-    binsfeld: "Mammon",
-    lanterne: "Mammon",
-    virtue: "Charity",
-    dante: "Circle 4 — hoarders and wasters",
-    agree: true,
-    note: "Both schemes agree: Mammon personifies wealth set up as a rival master (Matthew 6:24).",
-  },
-  {
-    sin: "Lust",
-    latin: "Luxuria",
-    binsfeld: "Asmodeus",
-    lanterne: "Asmodeus",
-    virtue: "Chastity",
-    dante: "Circle 2 — souls blown by restless winds",
-    agree: true,
-    note: "Both schemes agree: Asmodeus (from the Book of Tobit) governs disordered desire.",
-  },
-  {
-    sin: "Wrath",
-    latin: "Ira",
-    binsfeld: "Satan (Amon)",
-    lanterne: "Satan",
-    virtue: "Patience",
-    dante: "Circle 5 — the wrathful and sullen in the Styx",
-    agree: true,
-    note: "Both schemes agree: Satan, the adversary, maps to wrath — though biblically Satan is far broader than a single sin.",
-  },
-  {
-    sin: "Envy",
-    latin: "Invidia",
-    binsfeld: "Leviathan",
-    lanterne: "Beelzebub",
-    virtue: "Kindness / Gratitude",
-    dante: "Developed in Purgatorio; overlaps with coveting",
-    agree: false,
-    note: "The schemes diverge: Binsfeld assigns the chaos-beast Leviathan to envy, while the Lanterne of Light assigns Beelzebub.",
-  },
-  {
-    sin: "Gluttony",
-    latin: "Gula",
-    binsfeld: "Beelzebub",
-    lanterne: "Belphegor",
-    virtue: "Temperance",
-    dante: "Circle 3 — cold filthy rain and mire, guarded by Cerberus",
-    agree: false,
-    note: "The schemes diverge: Binsfeld names Beelzebub for gluttony, but the Lanterne of Light names Belphegor.",
-  },
-  {
-    sin: "Sloth",
-    latin: "Acedia",
-    binsfeld: "Belphegor",
-    lanterne: "Abaddon",
-    virtue: "Diligence",
-    dante: "Not a single circle; developed in medieval moral theology",
-    agree: false,
-    note: "The schemes diverge: Binsfeld assigns Belphegor to sloth, while the Lanterne of Light assigns Abaddon (Apollyon).",
-  },
-];
-
-const wheelSoulIssues = [
-  {
-    id: 1,
-    title: "Inferiority",
-    family: "Soul · Personality",
-    scripture: "Romans 15:7",
-    summary: "A deep-seated sense of being less than others, fundamentally defective, or unworthy of love and belonging.",
-    root: "Identity anchored in performance, comparison, or wounds received — rather than in being received by God.",
-    spiritAnswer: "Acceptance: God receives us as we are in Christ, not on the basis of merit (Romans 15:7; Ephesians 1:6).",
-    soulEffect: "Projects outward as people-pleasing, withdrawal, or chronic comparison with others.",
-  },
-  {
-    id: 2,
-    title: "Insecurity",
-    family: "Soul · Personality",
-    scripture: "Romans 8:38–39",
-    summary: "Chronic anxiety about one's standing, relationships, or future — a restless inability to feel safe.",
-    root: "Trust anchored in changeable things — approval, achievement, health — rather than in God's unchanging character.",
-    spiritAnswer: "Security: nothing in all creation can separate us from the love of God in Christ Jesus (Romans 8:38–39).",
-    soulEffect: "Drives controlling behavior, fear of abandonment, and constant reassurance-seeking.",
-  },
-  {
-    id: 3,
-    title: "Inadequacy",
-    family: "Soul · Personality",
-    scripture: "2 Corinthians 3:5",
-    summary: "A felt inability to meet the demands of life, God, or others — a sense that one does not have what it takes.",
-    root: "Living under law (self-effort) rather than grace. Trying to generate strength from within rather than receiving it from God.",
-    spiritAnswer: "Assurance: our adequacy comes from God, not from ourselves (2 Corinthians 3:5; Philippians 4:13).",
-    soulEffect: "Produces avoidance, perfectionism, and paralysis in the face of responsibility.",
-  },
-  {
-    id: 4,
-    title: "Guilt",
-    family: "Soul · Personality",
-    scripture: "1 John 1:9",
-    summary: "Real guilt arises from actual sin and needs confession and forgiveness. Imaginary guilt arises from false accusation or perfectionism and needs truth, not penance.",
-    root: "Real guilt: unconfessed sin. Imaginary guilt: a false standard replacing God's actual word about the person.",
-    spiritAnswer: "Salvation: real sin is fully forgiven through Christ's atoning work. Truth from Scripture displaces false guilt.",
-    note: "The diagram distinguishes Real (Sin) guilt from Imaginary guilt — a critical pastoral and psychological distinction.",
-  },
-  {
-    id: 5,
-    title: "Worry, Doubts, and Fears",
-    family: "Soul · Personality",
-    scripture: "Philippians 4:6–7",
-    summary: "Persistent cognitive and emotional distress about self, God, others, or the future — including anxious questioning of salvation, God's love, or one's own worth.",
-    root: "A spirit not yet resting in God's sovereign care continually generates anxious soul patterns. Doubts flourish where assurance is absent.",
-    spiritAnswer: "Assurance and Security together: 'be anxious for nothing; the peace of God guards heart and mind' (Philippians 4:6–7).",
-    soulEffect: "Manifests in the mind as fantasy or paranoia and in the body as tension, insomnia, and hypertension.",
-  },
-];
-
-const wheelMindPatterns = [
-  {
-    title: "Fantasy",
-    tag: "Mind",
-    family: "Soul · Mind Pattern",
-    summary: "Habitual escape from present reality through imagination — often a response to unbearable pain, boredom, or lack of identity.",
-    connection: "Rooted in inadequacy and insecurity; the mind constructs a world where those wounds do not exist.",
-  },
-  {
-    title: "Paranoia",
-    tag: "Mind",
-    family: "Soul · Mind Pattern",
-    summary: "Disordered suspicion; perceiving threat and ill intent where little or none exists.",
-    connection: "Rooted in insecurity and fear; the threat-detection system remains chronically activated.",
-  },
-  {
-    title: "Obsessive Thoughts",
-    tag: "Mind",
-    family: "Soul · Mind Pattern",
-    summary: "Intrusive, recurring thought patterns that cannot be dismissed by willpower alone.",
-    connection: "Often rooted in guilt, inadequacy, or fear. The mind loops around what remains unresolved.",
-  },
-  {
-    title: "Psychoses",
-    tag: "Mind",
-    family: "Soul · Mind Pattern",
-    summary: "Severe disconnection from shared reality; may include hallucinations or profound disorganization.",
-    connection: "The most extreme expression of a mind unable to integrate interior experience. Requires clinical care alongside spiritual support.",
-  },
-];
-
-const wheelEmotions = [
-  {
-    title: "Depression",
-    tag: "Emotion",
-    family: "Soul · Emotional Pattern",
-    summary: "Collapsed emotional energy, pervasive hopelessness, and inability to feel pleasure or purpose.",
-    connection: "Often rooted in guilt, inferiority, and a sense of being cut off from God's love or forgiveness.",
-  },
-  {
-    title: "Anxiety",
-    tag: "Emotion",
-    family: "Soul · Emotional Pattern",
-    summary: "Anticipatory dread and hyper-vigilant threat response — the emotional experience of insecurity and fear.",
-    connection: "Directly connected to worry and doubts at the soul level; expressed in the body as tension, palpitations, and insomnia.",
-  },
-];
-
-const wheelSpiritRealities = [
-  {
-    id: 1,
-    title: "Salvation",
-    family: "Spirit · Foundation",
-    scripture: "Romans 10:9–10; Ephesians 2:8–9",
-    summary: "The foundational reality: sin forgiven, spiritual death reversed, new life in Christ begun. Salvation is the entry point of all spiritual renewal.",
-    soulEffect: "Directly addresses real guilt. The atonement is God's answer to actual sin — not performance, not self-punishment.",
-    bodyEffect: "Removes the chronic burden of unresolved guilt that drives psychosomatic stress.",
-  },
-  {
-    id: 2,
-    title: "Assurance",
-    family: "Spirit · Confidence",
-    scripture: "1 John 5:13; Romans 8:16",
-    summary: "The settled confidence that salvation is secure, that God's word about you is true, and that the Spirit himself bears witness with your spirit.",
-    soulEffect: "Counters doubt, fear, inadequacy, and the recurring question 'Am I really saved / loved / enough?'",
-    bodyEffect: "Reduces the chronic activation of doubt-driven anxiety that produces physical stress symptoms.",
-  },
-  {
-    id: 3,
-    title: "Security",
-    family: "Spirit · Stability",
-    scripture: "Romans 8:38–39; John 10:28–29",
-    summary: "The unshakeable knowledge that nothing — death, life, angels, powers, present, or future — can separate us from God's love in Christ.",
-    soulEffect: "Directly displaces insecurity, chronic worry, and fear at the soul level.",
-    bodyEffect: "The body can release its vigilance posture when the spirit rests in unbreakable security.",
-  },
-  {
-    id: 4,
-    title: "Acceptance",
-    family: "Spirit · Identity",
-    scripture: "Romans 15:7; Ephesians 1:6",
-    summary: "God has received and welcomed us fully in Christ — not on the basis of performance, appearance, or comparison with others.",
-    soulEffect: "Speaks directly to inferiority and the false self built on approval-seeking.",
-    bodyEffect: "Relieves the physiological toll of chronic striving for acceptance.",
-  },
-  {
-    id: 5,
-    title: "Total Commitment",
-    family: "Spirit · Integration",
-    scripture: "Romans 12:1",
-    summary: "Offering the whole self — body, soul, and spirit — as a living sacrifice to God. This is the integrating act that aligns all three dimensions of the person.",
-    soulEffect: "When the will yields fully to God, the soul's disordered patterns lose their governing power.",
-    bodyEffect: "The body offered to God as a living sacrifice becomes a vessel for life rather than a container of unresolved stress.",
-    note: "Romans 12:1 is the scripture cited on the original wheel diagram at the peak of the Spirit dimension.",
-  },
-];
-
-const wheelBodySymptoms = [
-  { title: "Tension Headache / Migraine", category: "Neurological", family: "Body · Psychosomatic", summary: "Chronic muscle tension in the scalp, neck, and shoulders from sustained stress posture produces headaches and migraines.", soulLink: "Most commonly linked to worry, fear, and inadequacy." },
-  { title: "Nervous Stomach / Peptic Ulcer", category: "Gastrointestinal", family: "Body · Psychosomatic", summary: "The enteric nervous system is highly stress-sensitive. Anxiety and unresolved guilt produce excess acid and gastrointestinal distress.", soulLink: "Linked to anxiety, guilt, and chronic worry." },
-  { title: "Hives, Skin Rashes, Allergies", category: "Dermatological / Immune", family: "Body · Psychosomatic", summary: "Stress hormones suppress immune regulation; inflammatory skin conditions often spike during periods of emotional distress.", soulLink: "Linked to anxiety, fear, and insecurity." },
-  { title: "Asthma", category: "Respiratory", family: "Body · Psychosomatic", summary: "Emotional distress is a recognized trigger for asthma attacks, particularly in those with underlying airway sensitivity.", soulLink: "Fear and anxiety constrict breathing — both physiologically and symbolically." },
-  { title: "Some Arthritis", category: "Musculoskeletal", family: "Body · Psychosomatic", summary: "Some forms of arthritis have significant stress-mediated inflammatory components. The body holds tension in joints and connective tissue.", soulLink: "Hostility, suppressed anger, and chronic frustration can contribute." },
-  { title: "Spastic Colon / IBS", category: "Gastrointestinal", family: "Body · Psychosomatic", summary: "Irritable bowel syndrome is strongly correlated with anxiety and emotional dysregulation. The gut-brain axis is highly sensitive to psychological state.", soulLink: "Linked to worry, anxiety, and unresolved emotional conflict." },
-  { title: "Heart Palpitations", category: "Cardiovascular", family: "Body · Psychosomatic", summary: "Stress hormones (cortisol, adrenaline) increase heart rate and can produce the subjective sensation of pounding or irregular heartbeat.", soulLink: "Fear and anxiety directly activate the autonomic cardiovascular stress response." },
-  { title: "Respiratory Ailments", category: "Respiratory", family: "Body · Psychosomatic", summary: "Shallow, rapid breathing from chronic anxiety reduces oxygen exchange and can lead to repeated respiratory infections.", soulLink: "Linked to chronic worry and fear." },
-  { title: "Compulsive Eating", category: "Behavioral", family: "Body · Psychosomatic", summary: "Food used as comfort, numbing, or self-punishment — a behavioral manifestation of soul pain seeking relief through the body.", soulLink: "Linked to inadequacy, inferiority, guilt, and depression." },
-  { title: "Fatigue", category: "Systemic", family: "Body · Psychosomatic", summary: "Chronic psychological burden produces cortisol dysregulation and systemic exhaustion — even without physical overexertion.", soulLink: "The body tires of carrying what the soul has not been able to release." },
-  { title: "Insomnia", category: "Sleep", family: "Body · Psychosomatic", summary: "Racing thoughts, guilt, and fear prevent the nervous system from downshifting into restorative sleep.", soulLink: "Worry, guilt, and anxiety keep the mind activated at night." },
-  { title: "Escape in Sleep (Hypersomnia)", category: "Sleep", family: "Body · Psychosomatic", summary: "Excessive sleep as withdrawal from pain — using unconsciousness to avoid the unbearable weight of soul distress.", soulLink: "Often linked to depression, inferiority, and a sense of hopelessness." },
-  { title: "Hypertension", category: "Cardiovascular", family: "Body · Psychosomatic", summary: "Chronic activation of the stress response sustains elevated blood pressure, increasing cardiovascular risk over time.", soulLink: "Sustained insecurity, fear, and hostility maintain the body in a high-alert state." },
-];
-
-const wheelConnectionMap = [
-  { soul: "Inferiority", spirit: "Acceptance", scripture: "Romans 15:7; Ephesians 1:6" },
-  { soul: "Insecurity", spirit: "Security", scripture: "Romans 8:38–39; John 10:28–29" },
-  { soul: "Inadequacy", spirit: "Assurance", scripture: "2 Corinthians 3:5; Philippians 4:13" },
-  { soul: "Guilt (Real & Imaginary)", spirit: "Salvation", scripture: "1 John 1:9; Romans 8:1" },
-  { soul: "Worry, Doubts & Fears", spirit: "Assurance + Security", scripture: "Philippians 4:6–7; Romans 8:16" },
-];
-
-const sinMap = sins.map((sin) => ({
-  sin: sin.title,
-  antidote: sin.antidote,
-  commandment: sin.commandment,
-  dante: sin.dante,
-  demon: sin.demon,
-  watch: sin.watch,
-}));
-
-const prayerData = {
-  commandments: {
-    "No other gods before God": [
-      "Lord, reveal where I have placed something created above you in my heart. Be the center from which all my other loyalties flow. You alone are worthy of my ultimate trust.",
-      "Father, when lesser things compete for my devotion, remind me of your faithfulness. Free me from giving to any created thing the authority that belongs to you alone.",
-      "Holy God, root me in love for you so deep that nothing else can claim the throne of my life. Let my devotion be sincere, not performed.",
-    ],
-    "Do not make idols": [
-      "Lord, show me where I have reduced you to something manageable—a formula, tradition, or image I can control. Lead me back to living encounter with the God who cannot be contained.",
-      "Father, forgive me for creating idols out of productivity, image, security, or approval. Let nothing I build or possess become my substitute for you.",
-      "Holy God, I want to relate to truth directly, not worship a symbol of it. Free me from the comfort of a God I have made in my own image.",
-    ],
-    "Do not misuse God's name": [
-      "Lord, give me integrity between what I confess and how I live. Let me not use sacred words to cover selfish motives or impress others. May my speech flow from genuine encounter with you.",
-      "Father, forgive my careless, manipulative, or false use of holy language. Teach me to hold sacred words with reverence and to speak truth even when it costs me.",
-      "Holy God, let my vows be few and faithful. Give me the wisdom to speak carefully and the courage to mean what I say.",
-    ],
-    "Remember the Sabbath": [
-      "Lord, teach me to stop striving and trust that your work continues when mine pauses. Restore the sacred rhythm of ceasing and beginning.",
-      "Father, in my Sabbath rest, meet me. Let rest be not just absence of work but presence with you, with those I love, and with the beauty of what you have made.",
-      "God of rest, forgive the pride that says everything depends on my effort. I return to you as a child returns home. You are enough; I am enough in you.",
-    ],
-    "Honor your father and mother": [
-      "Lord, give me a generous heart toward those who carried life to me. Where there is gratitude, let me express it. Where there is wound, give me wisdom to hold honor and healthy boundaries together.",
-      "Father, I lift to you the complexity of family. Help me respect what is worthy, protect what is sacred, and grow into the person you are calling me to be.",
-      "God of generations, thank you for the people who shaped me. Help me honor what gave me life while keeping wise discernment about harm.",
-    ],
-    "Do not murder": [
-      "Lord, guard my heart against the roots of contempt. Show me where hatred is forming and bring conviction before it becomes destruction. Make me a carrier of mercy.",
-      "Father, teach me to see every person as bearing your image. When I am tempted to cruelty, remind me that the one before me is someone you love.",
-      "Holy God, where anger burns in me, teach me the difference between righteous action and destructive rage. Let my anger serve justice, not violence.",
-    ],
-    "Do not commit adultery": [
-      "Lord, guard my eyes, imagination, and desire from turning another person into an object. Help me to be fully present to the commitments I have made.",
-      "Father, in a world of constant temptation, give me the grace to see beauty without consuming it, and to desire without betraying trust.",
-      "God of faithfulness, help me treat intimacy as sacred and protect the trust that was given to me. Let my desire serve covenant.",
-    ],
-    "Do not steal": [
-      "Lord, give me respect for what belongs to others—their possessions, labor, time, and dignity. Forgive the subtle thefts I have committed in thought, word, and action.",
-      "Father, where I have taken what was not given, give me the courage to make it right and to hold generosity above accumulation.",
-      "God of justice, heal me from the anxious need to take. Teach me to receive my portion with gratitude and trust you as my provision.",
-    ],
-    "Do not bear false witness": [
-      "Lord, make me a truthful person. Where I have distorted reality to protect myself or harm another, convict me. Let my words serve truth even when honesty is costly.",
-      "Father, give me the courage to speak honestly. Help me not reshape events for my advantage or stay silent when my silence allows injustice.",
-      "Holy God, guard my speech from gossip, spin, and selective truth. Let my words reveal reality rather than manipulate it.",
-    ],
-    "Do not covet": [
-      "Lord, heal the comparison that poisons my joy. When I see another's blessing and feel diminished, remind me of your specific provision for my life.",
-      "Father, teach me to desire good things without resenting the person who has them. Free me from the lie that their gain is my loss.",
-      "God of abundance, root me in contentment without killing holy desire. Teach me to rejoice in another's flourishing as a sign that goodness is real and available.",
-    ],
-  },
-  virtues: {
-    "Humility": [
-      "Lord, give me the grace to see myself truthfully: loved, finite, and dependent. Where I have exaggerated my worth, correct me; where I have dismissed it, restore me.",
-      "Father, free me from the exhausting need to be seen as great. Let me receive my limits without shame, give my gifts without pride, and secure my identity in you.",
-      "Holy God, teach me to receive correction without collapse, give credit without needing the stage, and learn from those who seem lesser than me.",
-    ],
-    "Charity": [
-      "Lord, fill me with love that gives without calculating. Purify my generosity from performance and use, and let it become a genuine gift to the people before me.",
-      "Father, guard my giving from self-abandonment. Teach me to give freely from what I have and sacrificially when the moment demands. Let love guide my hands.",
-      "God of love, you gave everything when we were still far from you. May that same love move through me—not because it earns approval, but because it is my true nature in you.",
-    ],
-    "Chastity": [
-      "Lord, teach me to hold desire with reverence. Where I have reduced a person to an object of feeling or fantasy, restore in me the sight that sees each person as wholly sacred.",
-      "Father, integrate my desire with love and truth. Teach me that ordered love is not restriction but a fullness that honors the person before me.",
-      "Holy God, give me eyes to see beauty without grasping it, hands to love without possessing, and a heart to remain faithful to what I have promised.",
-    ],
-    "Gratitude": [
-      "Lord, open my eyes to the gifts I walk past daily. Teach me to name what I have received before reaching for what I do not yet have.",
-      "Father, where envy has poisoned my ability to enjoy my own life, heal me. Let someone else's blessing become a reason for my joy rather than my resentment.",
-      "God of all good gifts, every breath, every beauty, every relationship is yours on loan to me. Teach me to receive life with open hands and hold it with gratitude.",
-    ],
-    "Temperance": [
-      "Lord, give me the ability to enjoy without being ruled by what I enjoy. Teach me the pause before excess and the awareness of what is nourishing versus what is numbing.",
-      "Father, free me from appetite that has become master. Where consumption has become compulsion, bring healing and restore my ability to stop and to say no.",
-      "Holy God, in a world of endless more, give me the courage of enough. Let me enjoy good things as gifts rather than as escapes.",
-    ],
-    "Patience": [
-      "Lord, teach me the strength that does not need to discharge instantly. When I am wronged or frustrated, give me space between the trigger and the response.",
-      "Father, where I have caused harm through impatient words, show me and give me courage to repair it. Slow me down enough to listen before I respond.",
-      "Holy God, you are patient with me beyond all reason. Let me carry that patience toward others. Let mercy not be weakness but the deepest form of strength.",
-    ],
-    "Diligence": [
-      "Lord, give me faithful effort toward what is good. On days when motivation is absent, help me act from commitment rather than from feeling alone.",
-      "Father, guard my work from burnout and from valuing productivity above people. Teach me to work as worship, rest as trust, and serve without needing recognition.",
-      "Holy God, you have given me gifts meant to be used for your kingdom. Give me courage to be faithful with what I have been given and not to bury it out of fear.",
-    ],
-    "Prudence": [
-      "Lord, give me clear judgment. Before I act, help me see consequences, consider context, and check my timing. Protect me from impulsive decisions and paralysing overthinking.",
-      "Father, let wisdom govern my choices. Teach me to seek counsel, pray before acting, and trust the slow discernment you often speak through.",
-      "Holy God, you know the end from the beginning. Give me wisdom—not just cleverness, but true judgment about what is good, right, and serves the people before me.",
-    ],
-    "Justice": [
-      "Lord, give me the courage to act with justice. Teach me to give God, others, and myself what is rightly due. Where I have withheld what was owed, show me and help me make it right.",
-      "Father, justice and mercy belong together. Guard me from cold correctness that forgets the person, and from warm sympathy that refuses to name wrong.",
-      "God of justice, you are the standard by which all justice is measured. Make me an instrument of your righteousness in the places where I have influence.",
-    ],
-    "Fortitude": [
-      "Lord, give me the courage to remain faithful to the good under pressure. When the right action is costly or lonely, strengthen my resolve. Let fear be present without being in charge.",
-      "Father, teach me the difference between courage and recklessness. Help me act from love and principle, not from impulse or pride.",
-      "Holy God, you have not given me a spirit of fear, but of power, love, and sound judgment. Let that spirit be active in me when the moment calls for more than I have alone.",
-    ],
-    "Faith": [
-      "Lord, increase my faith. Where I cling to certainty and resist trust, open my hands. Let me act from faith rather than only from proof.",
-      "Father, faith is not the absence of doubt but the choice to keep facing you through the questions. Meet me in the fog where I cannot yet see clearly.",
-      "Holy God, you are trustworthy beyond all the evidence I can gather. Teach me to rest in your faithfulness rather than in my own understanding.",
-    ],
-    "Hope": [
-      "Lord, restore hope where despair has taken hold. Remind me that goodness and redemption remain possible—for me, for others, for this world.",
-      "Father, hope is not passive fantasy; it requires faithful movement. Give me the grace to act as though what you have promised is real, even when circumstances say otherwise.",
-      "God of all hope, ground my hope in the resurrection—not in outcomes I control, but in the One who transforms death into life. That is the hope I need.",
-    ],
-  },
-  sins: {
-    "Pride": [
-      "Lord, I confess the places in me that need to be seen, admired, and unchallenged. Humble me not by destruction but by love. Show me how beautiful dependence on you truly is.",
-      "Father, where my identity has inflated beyond truth, gently restore perspective. Teach me that I am beloved without being supreme. Let me receive correction without feeling erased.",
-      "Holy God, pride at its root is fear that I am not enough without being extraordinary. Heal that fear. Let your love be the ground of my worth so I do not need to earn it through superiority.",
-    ],
-    "Greed": [
-      "Lord, heal me from the anxiety that drives accumulation. Where I trust my security more in what I have than in who you are, reveal my idolatry. Teach me the freedom of holding things lightly.",
-      "Father, forgive me for treating people as resources. Open my eyes to see their dignity and need. Teach me generosity that flows from trust, not hoarding that flows from fear.",
-      "God of abundance, you have promised to provide. Teach me to receive my portion with gratitude, give freely beyond comfort, and trust that enough is genuinely enough.",
-    ],
-    "Lust": [
-      "Lord, purify my desire. Where I have turned a person into an object of fantasy or pleasure, forgive me. Restore in me the sight that sees each person as wholly sacred.",
-      "Father, teach me that integrated desire is not shame but wholeness. Let intimacy remain sacred, covenant remain central, and the dignity of the person before me be protected by love.",
-      "Holy God, free me from desire that has become compulsion. Where lust has taken root, bring healing and teach me reverence for the body—mine and others'—as your temple.",
-    ],
-    "Envy": [
-      "Lord, heal the comparison that poisons my joy. When I see another's blessing and feel diminished, restore my own sense of calling. Their good is not my loss.",
-      "Father, envy can hide beneath critique or concern. Show me where resentment lurks, and teach me to genuinely rejoice when someone I envy flourishes.",
-      "God of every good gift, help me trust your specific provision for my life without needing to compare it to another's. Let gratitude displace the resentment that has grown.",
-    ],
-    "Gluttony": [
-      "Lord, teach me to receive pleasure as gift without becoming its servant. Where appetite has become master, restore healthy measure and the ability to stop.",
-      "Father, I confess using consumption to numb discomfort rather than face it. Teach me to seek comfort in relationship and prayer rather than in excess.",
-      "Holy God, you created the body for good. Restore in me a healthy relationship with appetite. Let enjoyment remain joy, not compulsion, and let my body serve your purposes well.",
-    ],
-    "Wrath": [
-      "Lord, heal the places where pain has become permission to harm. Teach me to feel anger honestly without letting it become contempt or cruelty.",
-      "Father, teach me to grieve without revenge, confront without contempt, and act without hatred. Show me where cold resentment has settled in my heart.",
-      "Holy God, you are slow to anger and abounding in love. Teach me that same quality. Let my anger serve justice, not become a permission slip for cruelty.",
-    ],
-    "Sloth": [
-      "Lord, awaken in me what acedia has put to sleep. Where I have grown passive toward my own good and the needs of others, stir me. Teach me the next honest action.",
-      "Father, sloth is a heaviness of soul that resists the weight of love. Lift that heaviness from me. Remind me that you placed gifts in me the world needs, and avoidance is its own kind of harm.",
-      "Holy God, give me the courage to take up the weight of love again. Help me do the next faithful thing rather than waiting for perfect motivation. Let faithfulness be my worship.",
-    ],
-  },
-  inferno: {
-    1: [
-      "Lord, I pray for all who have known natural virtue without knowing you fully. May your mercy reach every sincere heart that sought truth and beauty as well as it knew how.",
-      "Father, guard me from presuming that goodness is mine alone or that you are absent where I do not expect you. Teach me to recognize your image in all who bear it.",
-      "Holy God, the longing of Limbo is the longing of every heart seeking meaning without your full light. Meet every such heart. Let no sincere seeker remain at the threshold forever.",
-    ],
-    2: [
-      "Lord, I pray for all whose consuming desire left destruction in its wake. Have mercy on love that lost its form. Restore in the living what was broken.",
-      "Father, the restless winds of Circle 2 speak of passion never stilled. Teach me to find my rest in you, that desire might serve relationship rather than drive me past what is sacred.",
-      "Holy God, where disordered passion has touched me or those I love, bring healing, restoration, and new order. You made us for love; restore what has been bent.",
-    ],
-    3: [
-      "Lord, I pray for all whose appetite for comfort left them buried in excess. May mercy reach the hungry soul that sought to fill itself with what could never satisfy. Only you are that satisfaction.",
-      "Father, the cold rain and mire of Circle 3 show what excess actually produces—not pleasure but emptiness. Teach me to receive good things as sacrament, not as compensation for what is missing.",
-      "Holy God, deliver the living from consumption that numbs the soul. Where I have filled a spiritual need with a physical substitute, reveal the real need and meet it with your presence.",
-    ],
-    4: [
-      "Lord, I pray for all who made accumulation the work of their life. May mercy reach every heart that confused wealth with worth. Teach the living to give before giving becomes impossible.",
-      "Father, the souls of Circle 4 push heavy weights in both directions—hoarding and wasting both distort the right use of goods. Teach me generosity that is neither compulsive nor anxious.",
-      "Holy God, free the living from the anxiety that drives accumulation. Give us courage to hold wealth as stewardship and find security in you rather than in what we own.",
-    ],
-    5: [
-      "Lord, I pray for all who carried unresolved anger to their final moment. May your mercy be greater than the rage. Bring peace where resentment froze.",
-      "Father, the fighting above the Styx and the choking below describe what wrath does—it destroys both the one who acts and the one who suppresses. Teach me to process anger before it becomes violence or poison.",
-      "Holy God, where destructive anger lives in me or those I love, bring your healing. Teach us to grieve honestly, confront truthfully, and forgive—not as permission for the harm, but as freedom for ourselves.",
-    ],
-    6: [
-      "Lord, guard me from placing my own understanding above truth. Where I have built my faith around comfort or the need to be right, humble me and correct me gently.",
-      "Father, the fiery tombs of Circle 6 describe ultimate self-deception about what is real. Give me the humility to remain teachable and love truth more than my version of it.",
-      "Holy God, keep me close to your word, your people, and correction. Let my faith serve life rather than self. Teach me to hold conviction with genuine openness.",
-    ],
-    7: [
-      "Lord, I pray for all who chose destruction—of others, of themselves, of what was sacred. Have mercy beyond our capacity for violence. Restore in the living a reverence for life.",
-      "Father, where I have used force to dominate, harm, or control, convict me and set me on a different path. Let Circle 7's imagery move me toward protection, not exploitation.",
-      "Holy God, protect the vulnerable from the violent. Give wisdom to those in positions of power. Let the cycle of harm stop with someone willing to pay the cost of not passing it forward.",
-    ],
-    8: [
-      "Lord, guard me from subtle corruptions—manipulation, hypocrisy, flattery, and broken trust. Where I have used cleverness to benefit myself at another's expense, bring me to honest account.",
-      "Father, the ten ditches of Malebolge describe the many forms betrayal of speech and trust can take. Give me integrity in every layer of my life—in public and private, in word and action.",
-      "Holy God, you hate deceit because it destroys the trust that holds human life together. Give me the courage to be transparent, the humility to own my errors, and the integrity to build trust rather than exploit it.",
-    ],
-    9: [
-      "Lord, I pray for all who chose to betray what was most trusted. May your mercy reach even the frozen bottom. And guard me from the slow drift toward betrayal in my own heart.",
-      "Father, Cocytus teaches that the coldest sin is deliberate betrayal of love. Where I have grown cold toward what I once cherished, warm me again. Restore faithful love where ice has formed.",
-      "Holy God, you remained faithful even when we betrayed you. Teach me to hold trust as sacred, honor commitments as covenants, and never treat love as a strategy.",
-    ],
-  },
-  demons: {
-    "Lucifer": [
-      "Lord, I renounce the spirit of pride that claims its own sufficiency. Wherever I have refused correction, demanded superiority, or placed myself above accountability, I confess it and return to dependence on you.",
-      "Father, the fall of pride is the fall of one who could not receive being as gift. Teach me to receive my existence, gifts, and calling as given rather than earned. Let gratitude replace self-exaltation.",
-      "Holy God, where Lucifer's logic lives in me—the need to be supreme and self-created—expose it with your light. Replace it with the freedom of humility and the peace of a creature loved by its Creator.",
-    ],
-    "Mammon": [
-      "Lord, I confess every place where wealth or security has become my functional god. I cannot serve two masters. Show me where Mammon has taken the loyalty that belongs to you alone.",
-      "Father, the spirit of Mammon says security comes from accumulation and worth is measured by what I have. Speak the truth against that lie: I am secure in you, and my worth is already established.",
-      "Holy God, free me from the fear that drives me to accumulate beyond need. Let generosity be an act of warfare against the spirit of greed. Teach me to give as a declaration that you are my provider.",
-    ],
-    "Asmodeus": [
-      "Lord, I pray for all bound by possessive, consuming, or destructive desire. Where disordered passion has brought harm to me or others, I bring it before you for cleansing, healing, and reordering.",
-      "Father, Asmodeus is the spirit of desire that destroys what it claims to love. Teach me desire that honors, protects, and serves the dignity of the person. Let intimacy be covenant, not consumption.",
-      "Holy God, integrate my desire with love and truth. Where lust has formed in me, replace it with reverence. Let the body remain sacred and desire remain servant to genuine love.",
-    ],
-    "Leviathan": [
-      "Lord, I renounce the twisting, envious spirit that poisons my ability to rejoice in another's good. Where Leviathan's chaos lives in me—comparing, resenting, undermining—bring your peace.",
-      "Father, envy is a particular kind of suffering: it takes what could be shared joy and turns it into personal diminishment. Heal that distortion in me. Their flourishing is not my loss.",
-      "Holy God, the sea monster of chaos cannot stand before you. Wherever the spirit of Leviathan has created rivalry or resentment in my relationships, rebuke it and restore peace.",
-    ],
-    "Beelzebub / Beelzebul": [
-      "Lord, I pray against every spirit of corruption and excess. Where appetite has become a ruling power in my life, I renounce its mastery and return it to its proper place.",
-      "Father, Beelzebub is lord of flies—a spirit of decay and corruption, of appetite run to waste. Clean what has grown foul in me. Restore what has been spoiled by excess.",
-      "Holy God, where I have given the enemy a foothold through physical excess, I close that door with repentance and invite your restoring Spirit to make me whole.",
-    ],
-    "Satan": [
-      "Lord, I submit to you and resist the accuser. Where the adversarial spirit of contempt and rage has operated through me, I confess it. Teach me the difference between righteous resistance and destructive anger.",
-      "Father, Satan in his role as accuser uses truth as a weapon rather than a path to healing. Guard me from the spirit of accusation—toward others and toward myself. Replace it with the spirit of intercession.",
-      "Holy God, the adversary's final defeat is already declared. I stand on that victory against every spirit of opposition and destructive wrath. Let my anger serve your justice, not the enemy's agenda.",
-    ],
-    "Belphegor": [
-      "Lord, I renounce the spirit of comfortable avoidance and wasted potential. Where acedia has settled in my soul—making me passive toward my own good and the needs of others—stir me awake.",
-      "Father, Belphegor is the demon of easy comfort that slowly drains purpose. Wherever that spirit has made its home in me through procrastination or spiritual heaviness, I invite your awakening.",
-      "Holy God, give me the courage to take up the weight of love again. Wake what has gone to sleep in me. Let faithfulness be a fire, not a burden.",
-    ],
-    "Abaddon / Apollyon": [
-      "Lord, I pray against every spirit of destruction and every force working toward the undoing of life, hope, and goodness. You hold the keys of death and Hades, and nothing is beyond your authority.",
-      "Father, Abaddon is the angel of the abyss—a symbol of irreversible destruction. Protect all that I love from the spirit of destruction. Let nothing good in my life or calling be lost to the abyss.",
-      "Holy God, even at the edge of the abyss, you are present. Where destruction has already come—in loss, grief, or despair—meet us there. Let Apollyon not have the final word. Your restoration does.",
-    ],
-    "Legion": [
-      "Lord, I pray for all who are fragmented, divided, and lost to themselves—all who feel they are many voices with no center. Speak as you spoke on the Gerasene shore: a word of order, release, and restoration.",
-      "Father, Legion describes a person no longer self-commanding. Where I have lost my center through sin, trauma, or scattered living, call me back to integration. Restore my capacity to choose myself and return to you.",
-      "Holy God, you did not turn away from the one possessed by Legion—you came toward him. Let that compassion reach everyone today who feels held by forces stronger than themselves. Speak, and let order be restored.",
-    ],
-    "Azazel": [
-      "Lord, I bring the weight of what I have carried—sins laid on me by others, guilt that belongs elsewhere, shame that has become my identity. Let the scapegoat pattern end here. You have already carried it.",
-      "Father, Azazel carries the image of sins sent into the wilderness. You, the true Lamb, have fulfilled that image. Teach me to release what is not mine to carry and to receive the absolution you have already provided.",
-      "Holy God, the wilderness is not beyond your reach. Whether I carry my own guilt or the projected guilt of others, teach me the difference, help me set down what is not mine, and receive your complete forgiveness.",
-    ],
-  },
-  angels: {
-    "Michael": [
-      "Lord, thank you for Michael and the heavenly host who stand against every spiritual force of evil. In the battles I cannot see, remind me that the armies of heaven are engaged and that I do not fight alone.",
-      "Father, Michael does not speak on his own authority — even when confronting the devil he says 'The Lord rebuke you.' Teach me that same restraint: to act under your authority rather than my own indignation.",
-      "Holy God, the warfare Michael wages declares that Satan's accusations against your people are already answered in Christ. Let that victory be real to me today. I am not condemned; I am kept.",
-    ],
-    "Gabriel": [
-      "Lord, Gabriel announced the moments your redemption broke into history. Tune my ears to hear your word in the ordinary — the quiet messages that point toward your larger purposes for my life.",
-      "Father, Gabriel stands in your presence and goes forth at your word. Give me that same attentiveness: to wait on you before I speak, to carry only what you have actually given, and to deliver it faithfully.",
-      "Holy God, you sent Gabriel to the afraid and the surprised — to Zechariah in the temple and to Mary in Nazareth. You choose unlikely messengers and unlikely recipients. Use me however you will.",
-    ],
-    "Raphael": [
-      "Lord, Raphael's ministry is healing and guidance on difficult journeys. I bring before you every hidden wound and every path that feels uncertain. Send your healing presence into every hidden place.",
-      "Father, the tradition of Raphael carrying prayers before your throne is a beautiful image of intercession. In that spirit, I ask that my own prayers rise before you, and that you send help to those I lift by name.",
-      "Holy God, Tobias did not know his companion was an angel. Guard me from assuming your help must arrive in obvious forms. Let me recognize your guidance even when it looks completely ordinary.",
-    ],
-    "Seraphim": [
-      "Lord, the Seraphim cry 'Holy, holy, holy' without ceasing. Let that refrain echo in me — a living reminder that you are wholly other, wholly good, and worthy of everything I have.",
-      "Father, the fire of the Seraphim cleanses Isaiah's lips before his prophetic commission. Whatever in my speech is impure, careless, or dishonoring — cleanse it. Prepare me to speak only what comes from you.",
-      "Holy God, the creatures nearest your throne are overwhelmed with worship, not with knowledge or power. Teach me that closeness to you produces awe before it produces anything else. Draw me near and let your holiness undo me gently.",
-    ],
-    "Cherubim": [
-      "Lord, the Cherubim guard the threshold of sacred space — from Eden's gate to the Ark of the Covenant. I come through the one door that is open: Christ, who has made access to your presence possible.",
-      "Father, the Cherubim woven into the Ark remind me that your dwelling is not casual or common. Guard in me a holy reverence for your presence — not fear that drives me away, but awe that draws me near with care.",
-      "Holy God, Ezekiel's vision of the Cherubim carrying your glory shows that your presence moves, leads, and cannot be contained or held stationary. Follow your glory wherever it leads. Do not let me cling to where it was.",
-    ],
-    "The Angel of the LORD": [
-      "Lord, the Angel of the LORD appeared at every moment of desperate need — to Hagar in the wilderness, to Gideon by the winepress, to Elijah under the broom tree. You meet your people in their actual place, not where they think they should be.",
-      "Father, the recipients of these visits were not ready. They were afraid, exhausted, or hiding. Meet me in exactly the condition I am in. I do not need to be prepared for you. You come first.",
-      "Holy God, you appeared in ways that were only recognized after the fact — 'Surely the LORD is in this place, and I did not know it.' Open my eyes to where you have already been present in what I thought was ordinary.",
-    ],
-    "Four Living Creatures": [
-      "Lord, the four living creatures represent all creation offering itself back to you in unending worship. Let that be the posture of my life — not performance, but existence given back to the One who gave it.",
-      "Father, the creatures are 'full of eyes' — wholly attentive, wholly aware of what you are doing. Give me even a fraction of that attentiveness in prayer: to see what you are doing, to notice where you are moving.",
-      "Holy God, the living creatures have no rest day or night in their worship. I will rest — you made me for that. But let worship be the rhythm my rest returns to, not an obligation I escape as soon as I am able.",
-    ],
-    "The Heavenly Host": [
-      "Lord, the heavenly host who sang over Bethlehem were not singing for themselves. They sang because the moment the world had been waiting for had arrived. Teach me to celebrate your acts in history, not only my personal experiences of you.",
-      "Father, Elisha prayed that his servant's eyes would be opened, and he saw the horses and chariots of fire surrounding them. Open my eyes to the reality that your resources surround the very situations that terrify me.",
-      "Holy God, the hosts of heaven are not distant or neutral. They serve for the sake of those who will inherit salvation. That is me. Thank you that I am not unattended in a world that sometimes feels hostile and vast.",
-    ],
-    "Guardian Angels": [
-      "Lord, the thought that angels always see your face on behalf of your children is humbling. I am cared for at levels I cannot track or measure. Let that truth move me from anxiety to trust.",
-      "Father, Psalm 91 promises that you will command your angels to guard me in all my ways. I do not always feel guarded. Anchor me in what your word says rather than what my circumstances seem to confirm.",
-      "Holy God, your angels are ministering spirits sent to serve those who will inherit salvation. The ministry happens whether or not I see it, feel it, or acknowledge it. Thank you for the unseen help that has already been given.",
-    ],
-    "The Commander of the LORD's Army": [
-      "Lord, the Commander's answer to Joshua was neither 'I am for you' nor 'I am for your enemies' — but 'I am the commander of the LORD's army.' Remind me that you do not exist to take my side. I exist to take yours.",
-      "Father, Joshua fell face down in worship before asking what message the Commander had. Before I bring my agenda to you, let me fall down and ask: what is yours? What are your orders here?",
-      "Holy God, Joshua was told to remove his sandals — holy ground. Every encounter with your genuine presence is holy ground. Slow me down. Let me not rush past the holiness to get to the instructions.",
-    ],
-  },
-  themes: prayerTextByTitle,
 };
 
 function getPrayers(item, type) {
@@ -1155,19 +170,6 @@ function PrayerModal({ prayers, title, type, onClose }) {
   );
 }
 
-function Pill({ children, tone = "default" }) {
-  const tones = {
-    default: "border-white/10 bg-white/5 text-slate-200",
-    gold: "border-amber-300/30 bg-amber-300/10 text-amber-100",
-    red: "border-red-400/30 bg-red-500/10 text-red-100",
-    blue: "border-sky-400/30 bg-sky-500/10 text-sky-100",
-    cyan: "border-cyan-400/30 bg-cyan-500/10 text-cyan-100",
-    green: "border-emerald-400/30 bg-emerald-500/10 text-emerald-100",
-    violet: "border-violet-400/30 bg-violet-500/10 text-violet-100",
-  };
-  return <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-medium ${tones[tone]}`}>{children}</span>;
-}
-
 function AngelDetailBody({ angel }) {
   const a = angel;
   const box = "rounded-2xl border border-white/10 bg-white/[0.03] p-4";
@@ -1245,12 +247,29 @@ function AngelDetailBody({ angel }) {
   );
 }
 
+// Fields the detail view shows in its own way (or not at all).
+const DETAIL_HIDDEN_KEYS = new Set(["id", "title", "name", "circle", "sources", "basis", "status", "soulIssues", "accent", "symbol"]);
+
+// Where an entry's claims come from: its source types, canonical status for
+// angels, and the texts behind it.
+function SourceBlock({ item }) {
+  if (!item.sources?.length && !item.basis) return null;
+  return (
+    <div className="rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-4">
+      <div className="mb-2 text-xs font-semibold uppercase tracking-[0.25em] text-amber-200/80">Source</div>
+      <SourceBadges sources={item.sources} />
+      {item.status && <p className="mt-3 text-sm font-semibold text-amber-50">{item.status}</p>}
+      {item.basis && <p className="mt-2 text-sm leading-7 text-slate-200">{item.basis}</p>}
+    </div>
+  );
+}
+
 // Rendered only while open, so useDialog's mount/unmount tracks open/close.
 function DetailModal({ item, onClose, type, onPray }) {
   const [dialogRef, onDialogKeyDown] = useDialog(onClose);
   const titleId = useId();
 
-  const entries = Object.entries(item).filter(([key]) => !["id", "title", "name", "circle"].includes(key));
+  const entries = Object.entries(item).filter(([key]) => !DETAIL_HIDDEN_KEYS.has(key));
   const heading = item.title || item.name || `Circle ${item.circle}`;
   const prayers = getPrayers(item, type);
 
@@ -1288,6 +307,7 @@ function DetailModal({ item, onClose, type, onPray }) {
           </div>
         </div>
         <div className="space-y-4 p-5">
+          <SourceBlock item={item} />
           {type === "angels" ? (
             <AngelDetailBody angel={item} />
           ) : (
@@ -1331,6 +351,11 @@ function ConceptCard({ item, type, onOpen, onPray }) {
         <h3 className="text-lg font-bold text-white">{item.circle ? `${item.circle}. ${title}` : title}</h3>
         {subtitle && <p className="mt-1 text-sm text-[#a89ec4]">{subtitle}</p>}
         <p className="mt-4 line-clamp-4 text-sm leading-6 text-[#d4cef0]/85">{body}</p>
+        {item.sources?.length > 0 && (
+          <div className="mt-4">
+            <SourceBadges sources={item.sources} size="xs" />
+          </div>
+        )}
       </button>
       {prayers && (
         <div className="border-t border-white/[0.06] px-5 pb-4 pt-3">
@@ -1356,15 +381,13 @@ function SectionHeader({ eyebrow, title, children }) {
   );
 }
 
-function EmptyResults() {
-  return (
-    <p className="rounded-2xl border border-dashed border-white/[0.14] bg-white/[0.03] p-5 text-sm text-[#a89ec4]">
-      No entries match your search. Try fewer or different words, or clear the search.
-    </p>
-  );
-}
-
-const joinList = (value) => (Array.isArray(value) ? value.join(", ") : value);
+// A table column naming the kinds of source behind each row.
+const SOURCE_COLUMN = {
+  key: "sources",
+  label: "Source",
+  value: (r) => (r.sources ?? []).map(sourceLabel),
+  render: (r) => <SourceBadges sources={r.sources} size="xs" />,
+};
 
 // Column sets for the Table view of each card section. `value` feeds sorting
 // and the cell text; `render` overrides the cell's markup.
@@ -1376,12 +399,14 @@ const TABLE_COLUMNS = {
     { key: "virtue", label: "Virtue", value: (r) => r.virtue, className: "text-emerald-100" },
     { key: "linkedSin", label: "Linked sin", value: (r) => r.linkedSin, className: "text-red-100" },
     { key: "plain", label: "In plain words", value: (r) => r.plain, wide: true },
+    SOURCE_COLUMN,
   ],
   virtues: [
     { key: "title", label: "Virtue", value: (r) => r.title, primary: true },
     { key: "family", label: "Family", value: (r) => r.family },
     { key: "opposite", label: "Opposes", value: (r) => r.opposite, className: "text-red-100" },
     { key: "summary", label: "Summary", value: (r) => r.summary, wide: true },
+    SOURCE_COLUMN,
   ],
   sins: [
     { key: "title", label: "Sin", value: (r) => r.title, primary: true },
@@ -1390,26 +415,63 @@ const TABLE_COLUMNS = {
     { key: "commandment", label: "Commandment", value: (r) => r.commandment },
     { key: "demon", label: "Demon (Binsfeld)", value: (r) => r.demon, className: "text-red-100" },
     { key: "watch", label: "Watch for", value: (r) => r.watch, wide: true },
+    SOURCE_COLUMN,
   ],
   inferno: [
     { key: "circle", label: "Circle", value: (r) => r.circle, className: "w-16 text-slate-400" },
     { key: "title", label: "Name", value: (r) => r.title, primary: true },
     { key: "category", label: "Category", value: (r) => r.category },
     { key: "meaning", label: "Meaning", value: (r) => r.meaning, wide: true },
+    SOURCE_COLUMN,
   ],
   demons: [
     { key: "name", label: "Name", value: (r) => r.name, primary: true },
     { key: "sin", label: "Sin", value: (r) => r.sin, className: "text-red-100" },
     { key: "tradition", label: "Tradition / source", value: (r) => r.tradition },
     { key: "association", label: "Association", value: (r) => r.association, wide: true },
+    SOURCE_COLUMN,
   ],
   angels: [
     { key: "name", label: "Name", value: (r) => r.name, primary: true },
     { key: "category", label: "Category", value: (r) => r.category },
     { key: "traditions", label: "Traditions", value: (r) => r.traditions },
     { key: "role", label: "Role", value: (r) => r.role, wide: true },
+    { key: "status", label: "Canonical status", value: (r) => r.status, className: "text-amber-100" },
     { key: "texts", label: "Texts & sources", value: (r) => r.texts, wide: true },
+    SOURCE_COLUMN,
   ],
+};
+
+const TIMELINE_COLUMNS = [
+  { key: "period", label: "Period", value: (r) => r.year, csv: (r) => r.period, render: (r) => r.period, className: "whitespace-nowrap text-slate-400" },
+  { key: "source", label: "Source", value: (r) => r.source, primary: true },
+  { key: "tradition", label: "Tradition", value: (r) => r.tradition },
+  { key: "development", label: "Development", value: (r) => r.development, wide: true },
+  { ...SOURCE_COLUMN, label: "Source type" },
+];
+
+const PRAYER_COLUMNS = [
+  { key: "title", label: "Theme", value: (r) => r.title, primary: true },
+  { key: "category", label: "Category", value: (r) => r.category },
+  { key: "basis", label: "Basis", value: (r) => r.basis },
+  { key: "description", label: "Description", value: (r) => r.description, wide: true },
+];
+
+// Filters offered on each section. `values(row)` may return a list.
+const SOURCE_FACET = { key: "source", label: "Source type", values: (r) => r.sources ?? [], format: sourceLabel };
+const FACETS = {
+  commandments: [SOURCE_FACET],
+  virtues: [{ key: "family", label: "Family", values: (r) => virtueFamilies(r.family) }, SOURCE_FACET],
+  sins: [SOURCE_FACET],
+  inferno: [SOURCE_FACET],
+  demons: [{ key: "sin", label: "Sin", values: (r) => r.sin }, SOURCE_FACET],
+  angels: [
+    { key: "category", label: "Category", values: (r) => r.category },
+    { key: "tradition", label: "Tradition", values: (r) => r.traditions ?? [] },
+    { key: "status", label: "Canonical status", values: (r) => r.status },
+    SOURCE_FACET,
+  ],
+  timeline: [{ key: "tradition", label: "Tradition", values: (r) => r.tradition }, SOURCE_FACET],
 };
 
 const DEMON_CLASSIFICATION_COLUMNS = [
@@ -1445,131 +507,13 @@ const SIN_MAP_COLUMNS = [
   { key: "watch", label: "Watch for", value: (r) => r.watch, wide: true },
 ];
 
-const WHEEL_CONNECTION_COLUMNS = [
+const SOUL_SPIRIT_BODY_COLUMNS = [
   { key: "soul", label: "Soul issue", value: (r) => r.soul, primary: true },
+  { key: "root", label: "Root", value: (r) => r.root, wide: true },
   { key: "spirit", label: "Spirit reality (answer)", value: (r) => r.spirit, className: "font-semibold text-sky-100" },
   { key: "scripture", label: "Key scripture", value: (r) => r.scripture },
+  { key: "body", label: "Body manifestations", value: (r) => r.body, className: "text-emerald-100", wide: true },
 ];
-
-const SORT_GLYPH = { asc: "↑", desc: "↓" };
-
-// A sortable reference table. On narrow screens each row becomes a stacked
-// card with its column labels, so wide tables never need sideways scrolling.
-// `onRowClick` makes rows open their detail entry; the primary cell is a real
-// button so the table works from the keyboard.
-function DataTable({ caption, columns, rows, rowKey, onRowClick }) {
-  const [sort, setSort] = useState(null);
-  const sorted = useMemo(() => {
-    if (!sort) return rows;
-    const column = columns.find((c) => c.key === sort.key);
-    return column ? sortRows(rows, column.value, sort.direction) : rows;
-  }, [rows, columns, sort]);
-
-  if (rows.length === 0) return <EmptyResults />;
-
-  const cell = (column, row) => (column.render ? column.render(row) : joinList(column.value(row)));
-  const primaryCell = (column, row) =>
-    onRowClick ? (
-      <button
-        type="button"
-        onClick={(event) => {
-          event.stopPropagation();
-          onRowClick(row);
-        }}
-        className="text-left font-bold text-white underline decoration-violet-300/30 underline-offset-4 hover:decoration-violet-300"
-      >
-        {cell(column, row)}
-      </button>
-    ) : (
-      <span className="font-bold text-white">{cell(column, row)}</span>
-    );
-
-  return (
-    <>
-      <div className="hidden overflow-x-auto rounded-3xl border border-white/10 md:block">
-        <table className="w-full border-collapse text-left">
-          <caption className="sr-only">
-            {caption}
-            {sort ? `, sorted by ${columns.find((c) => c.key === sort.key)?.label} (${sort.direction === "asc" ? "ascending" : "descending"})` : ""}
-          </caption>
-          <thead>
-            <tr className="border-b border-white/10 bg-white/10 text-xs font-bold uppercase tracking-[0.16em] text-slate-300">
-              {columns.map((column) => {
-                const active = sort?.key === column.key;
-                return (
-                  <th
-                    key={column.key}
-                    scope="col"
-                    aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : undefined}
-                    className="p-0 font-bold"
-                  >
-                    {column.sortable === false ? (
-                      <span className="block p-4">{column.label}</span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setSort((current) => nextSort(current, column.key))}
-                        className={`flex w-full items-center gap-1.5 p-4 text-left uppercase tracking-[0.16em] transition hover:text-white ${active ? "text-white" : ""}`}
-                      >
-                        {column.label}
-                        <span aria-hidden="true" className={active ? "text-violet-300" : "text-white/20"}>
-                          {active ? SORT_GLYPH[sort.direction] : "↕"}
-                        </span>
-                      </button>
-                    )}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((row) => (
-              <tr
-                key={rowKey(row)}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`border-b border-white/10 bg-white/[0.03] align-top last:border-b-0 ${onRowClick ? "cursor-pointer transition hover:bg-white/[0.07]" : ""}`}
-              >
-                {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    className={`p-4 text-sm leading-6 text-slate-300 ${column.wide ? "min-w-[16rem]" : ""} ${column.className || ""}`}
-                  >
-                    {column.primary ? primaryCell(column, row) : cell(column, row)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <ul className="grid gap-3 md:hidden" aria-label={caption}>
-        {sorted.map((row) => {
-          const primary = columns.find((c) => c.primary) || columns[0];
-          return (
-            <li key={rowKey(row)} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="text-base">{primaryCell(primary, row)}</div>
-              <dl className="mt-3 grid gap-2">
-                {columns
-                  .filter((c) => c !== primary)
-                  .map((column) => {
-                    const content = cell(column, row);
-                    if (content == null || content === "") return null;
-                    return (
-                      <div key={column.key}>
-                        <dt className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#7a7096]">{column.label}</dt>
-                        <dd className={`text-sm leading-6 text-slate-300 ${column.className || ""}`}>{content}</dd>
-                      </div>
-                    );
-                  })}
-              </dl>
-            </li>
-          );
-        })}
-      </ul>
-    </>
-  );
-}
 
 // Card or table, for the sections that list one kind of entry.
 function EntryView({ view, items, type, caption, onOpen, onPray }) {
@@ -1581,34 +525,11 @@ function EntryView({ view, items, type, caption, onOpen, onPray }) {
         rows={items}
         rowKey={(row) => row.id ?? row.title ?? row.name}
         onRowClick={(row) => onOpen(row, type)}
+        exportName={`Sacred Moral Atlas ${caption}`}
       />
     );
   }
   return <GridView items={items} type={type} onOpen={onOpen} onPray={onPray} />;
-}
-
-function ViewToggle({ view, onChange }) {
-  return (
-    <div role="group" aria-label="Display as" className="inline-flex shrink-0 self-start rounded-full sm:self-auto border border-white/[0.14] bg-white/[0.04] p-1">
-      {[
-        { id: "cards", label: "Cards", icon: "▦" },
-        { id: "table", label: "Table", icon: "☰" },
-      ].map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          aria-pressed={view === option.id}
-          onClick={() => onChange(option.id)}
-          className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-            view === option.id ? "bg-violet-300/20 text-white" : "text-[#a89ec4] hover:text-white"
-          }`}
-        >
-          <span aria-hidden="true">{option.icon}</span>
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 function GridView({ items, type, onOpen, onPray }) {
@@ -1680,7 +601,7 @@ function PrayerThemeCard({ theme, catLabel, tone, onPray }) {
 const prayerSelectClass =
   "w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-semibold text-white outline-none transition-colors hover:border-white/30 focus:border-violet-300/60 [&>option]:bg-[#0c0e18] [&>optgroup]:bg-[#0c0e18] [&>optgroup]:font-bold";
 
-function PrayersSection({ openPrayer, query }) {
+function PrayersSection({ openPrayer, query, view }) {
   const [categoryId, setCategoryId] = useState("all");
 
   const themesWithPrayers = useMemo(
@@ -1761,6 +682,18 @@ function PrayersSection({ openPrayer, query }) {
       </div>
 
       {visibleCategories.length === 0 && <EmptyResults />}
+      {view === "table" && visibleCategories.length > 0 ? (
+        <DataTable
+          caption="Prayer themes"
+          columns={PRAYER_COLUMNS}
+          rows={visibleCategories.flatMap((cat) =>
+            cat.themes.map((theme) => ({ ...theme, category: cat.label, basis: cat.eyebrow }))
+          )}
+          rowKey={(row) => `${row.category}-${row.title}`}
+          onRowClick={(row) => openTheme(prayerData.themes?.[row.title] ? row.title : null)}
+          exportName="Sacred Moral Atlas prayer themes"
+        />
+      ) : (
       <div className="space-y-12">
         {visibleCategories.map((cat) => {
           const tc = toneClasses[cat.tone] || toneClasses.blue;
@@ -1778,7 +711,27 @@ function PrayersSection({ openPrayer, query }) {
           );
         })}
       </div>
+      )}
     </div>
+  );
+}
+
+// What each source-type badge means.
+function SourceKey() {
+  return (
+    <details className="mb-6 rounded-3xl border border-amber-300/20 bg-amber-300/[0.05] p-5 text-sm leading-7 text-slate-300">
+      <summary className="cursor-pointer font-bold text-amber-100">What the source labels mean</summary>
+      <dl className="mt-4 grid gap-3 md:grid-cols-2">
+        {Object.entries(SOURCE_TYPES).map(([id, type]) => (
+          <div key={id}>
+            <dt>
+              <SourceBadges sources={[id]} />
+            </dt>
+            <dd className="mt-1 text-[0.82rem] leading-6 text-slate-400">{type.description}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }
 
@@ -1790,7 +743,45 @@ function EmbeddedLoading({ label }) {
   );
 }
 
-function SectionPageContent({ tabId, searchable, query, view, openModal, openPrayer, onEmbeddedNavigate, embeddedInitialSection, onArticleChange }) {
+function SectionPageContent({
+  tabId,
+  searchable,
+  query,
+  view,
+  filters,
+  onFilterChange,
+  onClearFilters,
+  openModal,
+  openPrayer,
+  onEmbeddedNavigate,
+  embeddedInitialSection,
+  onArticleChange,
+  onOpenSection,
+}) {
+  // Rows of a section after its drop-down filters, and the bar that sets them.
+  const facetsFor = (type) => FACETS[type] ?? [];
+  const applyFilters = (type, rows) => applyFacetFilters(rows, facetsFor(type), filters);
+  const filterBar = (type, rows) => (
+    <FilterBar
+      facets={facetsFor(type)}
+      rows={rows}
+      selected={filters}
+      onChange={onFilterChange}
+      onClear={onClearFilters}
+      shownCount={applyFilters(type, rows).length}
+    />
+  );
+  const filteredEntries = (type, caption) => {
+    const rows = searchable[type];
+    return (
+      <>
+        <SourceKey />
+        {filterBar(type, rows)}
+        <EntryView view={view} items={applyFilters(type, rows)} type={type} caption={caption} onOpen={openModal} onPray={openPrayer} />
+      </>
+    );
+  };
+
   // Comparison-table rows are keyed by sin name; open that sin's full entry.
   const openSinByTitle = (row) => {
     const sin = sins.find((entry) => entry.title === row.sin);
@@ -1803,7 +794,7 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
         <SectionHeader eyebrow="Bible foundation" title="The 10 Commandments">
           A clean card view for Exodus 20, with each commandment translated into a moral focus, a reflection question, linked virtue, and linked sin pattern.
         </SectionHeader>
-        <EntryView view={view} items={searchable.commandments} type="commandments" caption="The 10 Commandments" onOpen={openModal} onPray={openPrayer} />
+        {filteredEntries("commandments", "The 10 Commandments")}
       </div>
     );
   }
@@ -1814,7 +805,7 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
         <SectionHeader eyebrow="Character formation" title="Virtues as antidotes">
           Includes the seven heavenly virtues plus major cardinal/theological virtues so the app has more depth than only "sin vs punishment."
         </SectionHeader>
-        <EntryView view={view} items={searchable.virtues} type="virtues" caption="Virtues" onOpen={openModal} onPray={openPrayer} />
+        {filteredEntries("virtues", "Virtues")}
       </div>
     );
   }
@@ -1825,7 +816,7 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
         <SectionHeader eyebrow="Distorted desire" title="The 7 Deadly Sins">
           Each sin is framed as a good desire bent out of order. This makes it easier to study psychologically, spiritually, and symbolically.
         </SectionHeader>
-        <EntryView view={view} items={searchable.sins} type="sins" caption="The 7 Deadly Sins" onOpen={openModal} onPray={openPrayer} />
+        {filteredEntries("sins", "The 7 Deadly Sins")}
       </div>
     );
   }
@@ -1842,7 +833,7 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
             <p className="mt-3 text-sm leading-7 text-slate-300">Dante moves from less deliberate disorders of appetite into deeper forms of malice: heresy, violence, fraud, and treachery. The bottom is not fire, but frozen betrayal.</p>
           </div>
           <div className={view === "table" ? "" : "lg:col-span-2"}>
-            <EntryView view={view} items={searchable.inferno} type="inferno" caption="Dante's Inferno circles" onOpen={openModal} onPray={openPrayer} />
+            {filteredEntries("inferno", "Dante's Inferno circles")}
           </div>
         </div>
       </div>
@@ -1858,7 +849,7 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
         <div className="mb-6 rounded-3xl border border-red-300/20 bg-red-500/10 p-5 text-sm leading-7 text-red-50/90">
           <strong>Design rule:</strong> Keep "Biblical figure/name," "Dante character," and "later demonology association" as separate labels. That makes the frontend feel trustworthy instead of conspiracy-board messy.
         </div>
-        <EntryView view={view} items={searchable.demons} type="demons" caption="Demonology associations" onOpen={openModal} onPray={openPrayer} />
+        {filteredEntries("demons", "Demonology associations")}
 
         <div className="mt-10">
           <SectionHeader eyebrow="Classification grid" title="Seven deadly sins → demon princes">
@@ -1871,6 +862,7 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
             rows={searchable.demonClassification}
             rowKey={(row) => row.sin}
             onRowClick={openSinByTitle}
+            exportName="Sacred Moral Atlas demon princes"
           />
 
           <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -1901,8 +893,9 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
   }
 
   if (tabId === "angels") {
+    const filteredAngels = applyFilters("angels", searchable.angels);
     const groups = ANGEL_FILTERS.filter((c) => c !== "All")
-      .map((cat) => ({ cat, items: searchable.angels.filter((a) => a.category === cat) }))
+      .map((cat) => ({ cat, items: filteredAngels.filter((a) => a.category === cat) }))
       .filter((g) => g.items.length > 0);
     return (
       <div>
@@ -1912,10 +905,12 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
         <div className="mb-6 rounded-3xl border border-cyan-300/20 bg-cyan-500/10 p-5 text-sm leading-7 text-cyan-50/90">
           <strong>Design rule:</strong> These cards present angels as each tradition describes them — not as a single doctrine. Names, ranks, and associations vary widely between Scripture, later Jewish and Christian writings, Islam, Zoroastrianism, and esoteric texts. Treat the esoteric and apocryphal material as tradition, not canon.
         </div>
+        <SourceKey />
+        {filterBar("angels", searchable.angels)}
         {groups.length === 0 ? (
           <EmptyResults />
         ) : view === "table" ? (
-          <EntryView view={view} items={groups.flatMap((g) => g.items)} type="angels" caption="Angelology" onOpen={openModal} onPray={openPrayer} />
+          <EntryView view={view} items={filteredAngels} type="angels" caption="Angelology" onOpen={openModal} onPray={openPrayer} />
         ) : (
           <div className="space-y-8">
             {groups.map(({ cat, items }) => (
@@ -1959,7 +954,7 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
   }
 
   if (tabId === "prayers") {
-    return <PrayersSection openPrayer={openPrayer} query={query} />;
+    return <PrayersSection openPrayer={openPrayer} query={query} view={view} />;
   }
 
   if (tabId === "map") {
@@ -1974,6 +969,7 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
           rows={searchable.sinMap}
           rowKey={(row) => row.sin}
           onRowClick={openSinByTitle}
+          exportName="Sacred Moral Atlas sin map"
         />
       </div>
     );
@@ -2063,82 +1059,49 @@ function SectionPageContent({ tabId, searchable, query, view, openModal, openPra
 
         <div>
           <div className="mb-4 text-xs font-bold uppercase tracking-[0.14em] text-white/60">Integration</div>
-          <h3 className="mb-4 text-2xl font-black text-white">Soul Issue → Spirit Answer</h3>
+          <h3 className="mb-2 text-2xl font-black text-white">Soul → Spirit → Body Map</h3>
+          <p className="mb-4 max-w-3xl text-sm leading-6 text-slate-400">
+            Each soul issue with its root, the spirit reality that answers it, and the body symptoms the framework links to it. Arthritis (tied to hostility and frustration) and fatigue (tied to soul burden in general) are not linked to a single issue.
+          </p>
           <DataTable
-            caption="Soul issues and the spirit reality that answers each"
-            columns={WHEEL_CONNECTION_COLUMNS}
-            rows={searchable.wheelConnections}
+            caption="Soul issues with their root, spirit answer, key scripture and linked body symptoms"
+            columns={SOUL_SPIRIT_BODY_COLUMNS}
+            rows={searchable.soulSpiritBody}
             rowKey={(row) => row.soul}
+            onRowClick={(row) => {
+              const issue = wheelSoulIssues.find((entry) => entry.title === row.soul);
+              if (issue) openModal(issue, "wheel-soul");
+            }}
+            exportName="Sacred Moral Atlas soul spirit body map"
           />
         </div>
       </div>
     );
   }
 
+  if (tabId === "timeline") {
+    const rows = searchable.timeline;
+    return (
+      <div>
+        <SectionHeader eyebrow="Historical development" title="Timeline of the traditions">
+          How the ideas in this atlas took shape: from scripture through later interpretation, medieval literature and demonology, to a modern counseling framework. Dates of ancient texts are scholarly estimates and some are widely debated. Select a row to open the section that covers it.
+        </SectionHeader>
+        <SourceKey />
+        {filterBar("timeline", rows)}
+        <DataTable
+          caption="Timeline of the sources behind the atlas"
+          columns={TIMELINE_COLUMNS}
+          rows={applyFilters("timeline", rows)}
+          rowKey={(row) => row.id}
+          onRowClick={(row) => onOpenSection(row.section)}
+          exportName="Sacred Moral Atlas timeline"
+        />
+      </div>
+    );
+  }
+
   if (tabId === "love-deities") {
-    const deities = [
-      {
-        name: 'Aphrodite',
-        tradition: 'Greek',
-        roman: 'Venus',
-        symbol: '♀',
-        accent: '#f9a8d4',
-        domains: ['Love', 'Beauty', 'Desire', 'Pleasure'],
-        desc: 'Born from sea foam, she embodies the irresistible pull of beauty and romantic longing. Associated with the planet Venus and the morning star.',
-        note: 'Her power was not merely seduction — she represented the force that draws all living things toward union and completion.',
-      },
-      {
-        name: 'Eros',
-        tradition: 'Greek',
-        roman: 'Cupid',
-        symbol: '↝',
-        accent: '#fb7185',
-        domains: ['Love', 'Fertility', 'Desire'],
-        desc: 'A winged youth carrying bow and golden arrows. His arrows pierce the heart without warning, symbolizing the involuntary nature of attraction.',
-        note: 'In earlier traditions Eros was a primordial force — not a child but a cosmic power present at creation, the impulse that brings opposites together.',
-      },
-      {
-        name: 'Freya',
-        tradition: 'Norse',
-        roman: '—',
-        symbol: '⚡',
-        accent: '#fbbf24',
-        domains: ['Love', 'Beauty', 'Fertility', 'War', 'Death'],
-        desc: 'One of the most powerful Norse deities, she rides a chariot pulled by cats and possesses a falcon-feather cloak. Half of those slain in battle are taken to her realm Fólkvangr.',
-        note: 'Her pairing of love and war reveals the ancient understanding that passion and mortality are inseparable — desire always carries risk.',
-      },
-      {
-        name: 'Ishtar',
-        tradition: 'Mesopotamian',
-        roman: '—',
-        symbol: '★',
-        accent: '#a78bfa',
-        domains: ['Love', 'Beauty', 'Sex', 'War', 'Justice', 'Political Power'],
-        desc: 'One of the most important deities of the ancient world, worshipped across Babylonia and Assyria. Her symbol was the eight-pointed star; her planet was Venus.',
-        note: 'Ishtar\'s descent into the underworld — removing her powers at each gate — is one of the oldest recorded narratives of death and transformation.',
-      },
-      {
-        name: 'Kamadeva',
-        tradition: 'Hindu',
-        roman: '—',
-        symbol: '🏹',
-        accent: '#34d399',
-        domains: ['Love', 'Desire', 'Sensuality'],
-        desc: 'The god of love in Hindu tradition, depicted as a handsome youth carrying a bow of sugarcane strung with bees and arrows tipped with fragrant flowers.',
-        note: 'Kamadeva was burned to ash by Shiva\'s third eye for interrupting his meditation — symbolizing the tension between ascetic discipline and the force of desire.',
-      },
-      {
-        name: 'Hathor',
-        tradition: 'Egyptian',
-        roman: '—',
-        symbol: '☽',
-        accent: '#22d3ee',
-        domains: ['Love', 'Beauty', 'Music', 'Fertility', 'Joy'],
-        desc: 'Depicted with the horns of a cow and a solar disk, she was the goddess of feminine beauty, dance, and the joyful side of life. Associated with the Milky Way.',
-        note: 'As both a nurturing mother figure and a wild, sensual force, Hathor embodied the full range of the feminine divine — from tender care to ecstatic celebration.',
-      },
-    ];
-    const visibleDeities = filterByQuery(deities, query);
+    const visibleDeities = filterByQuery(loveDeities, query);
 
     return (
       <div>
@@ -2258,6 +1221,12 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
   const [modal, setModal] = useState(null);
   const [prayerModal, setPrayerModal] = useState(null);
   const [view, setViewState] = useState(readStoredView);
+  // Drop-down filter choices for the open section, by facet key. Navigation
+  // remounts the atlas (or clears them without a router), so they never leak
+  // into another section.
+  const [filters, setFilters] = useState({});
+  const setFilter = (key, value) => setFilters((current) => ({ ...current, [key]: value || undefined }));
+  const clearFilters = () => setFilters({});
   const setView = (next) => {
     setViewState(next);
     writeJSON(VIEW_STORAGE_KEY, next);
@@ -2288,13 +1257,14 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
       sins: filterItems(sins),
       inferno: filterItems(inferno),
       demons: filterItems(demons),
-      angels: filterItems(angels),
+      angels: filterItems(atlasAngels),
       wheelSoulIssues: filterItems(wheelSoulIssues),
       wheelMindPatterns: filterItems(wheelMindPatterns),
       wheelEmotions: filterItems(wheelEmotions),
       wheelSpirit: filterItems(wheelSpiritRealities),
       wheelBody: filterItems(wheelBodySymptoms),
-      wheelConnections: filterItems(wheelConnectionMap),
+      soulSpiritBody: filterItems(soulSpiritBodyMap),
+      timeline: filterItems(atlasTimeline),
       demonClassification: filterItems(demonClassification),
       sinMap: filterItems(sinMap),
     };
@@ -2319,6 +1289,7 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
     setSubPage(target.tab ?? tabId);
     setLocalChildSection(target.childSection);
     setQuery("");
+    setFilters({});
   };
 
   // Cross-links between the embedded atlases: an Atlas article can open its
@@ -2377,6 +1348,7 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
     }
     setSubPage(null);
     setQuery("");
+    setFilters({});
   };
 
   const modals = (
@@ -2465,7 +1437,7 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
                 </button>
               )}
             </div>
-            {TABLE_COLUMNS[subPage] && <ViewToggle view={view} onChange={setView} />}
+            {(TABLE_COLUMNS[subPage] || subPage === "prayers") && <ViewToggle view={view} onChange={setView} />}
             </div>
           )}
 
@@ -2480,6 +1452,10 @@ export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }
               onEmbeddedNavigate={navigateEmbedded}
               embeddedInitialSection={onNavigate ? normalizedInitial.childSection : localChildSection}
               onArticleChange={changeDemonologyArticle}
+              filters={filters}
+              onFilterChange={setFilter}
+              onClearFilters={clearFilters}
+              onOpenSection={navigateTo}
             />
           </section>
         </main>

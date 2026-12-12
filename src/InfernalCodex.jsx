@@ -8,6 +8,18 @@ import {
 } from './data/infernalCodex';
 import { foldText, indexLetter, searchEntries } from './lib/demonologySearch';
 import './InfernalCodex.css';
+import { DataTable, ViewToggle } from './moralAtlas/DataTable';
+
+// Columns of the Directory view: one row per entry, sortable and exportable.
+const DIRECTORY_COLUMNS = [
+  { key: 'name', label: 'Entity', value: (e) => e.name, primary: true },
+  { key: 'type', label: 'Type', value: (e) => e.type },
+  { key: 'category', label: 'Category', value: (e) => e.category },
+  { key: 'title', label: 'Classification', value: (e) => e.title },
+  { key: 'tradition', label: 'Tradition', value: (e) => e.tradition },
+  { key: 'symbolism', label: 'Symbolism', value: (e) => e.symbolism, wide: true },
+  { key: 'aliases', label: 'Also called', value: (e) => e.aliases ?? [] },
+];
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const BY_ID = new Map(codexEntries.map((e) => [e.id, e]));
@@ -116,9 +128,12 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
   const [flashId, setFlashId] = useState(startEntry);
   // Mobile-only: the long entity index starts collapsed.
   const [indexOpen, setIndexOpen] = useState(false);
+  // Cards (grouped by category) or a flat sortable Directory table.
+  const [view, setView] = useState('cards');
 
   // Jump straight to an entry from the index: clear filters, expand, scroll, flash.
   const jumpToEntry = (id) => {
+    setView('cards');
     setSearch('');
     setActiveCategory('All');
     setActiveType('All');
@@ -333,7 +348,23 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
         </div>
       </div>
 
-      {/* Body */}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#a89ec4]">View</span>
+        <ViewToggle view={view === 'directory' ? 'table' : 'cards'} onChange={(next) => setView(next === 'table' ? 'directory' : 'cards')} />
+      </div>
+
+      {view === 'directory' ? (
+        <DataTable
+          caption="Infernal & Mythic Codex directory"
+          columns={DIRECTORY_COLUMNS}
+          rows={visible}
+          rowKey={(e) => e.id}
+          onRowClick={(e) => jumpToEntry(e.id)}
+          exportName="Infernal and Mythic Codex directory"
+          emptyMessage="No entries match those filters."
+        />
+      ) : (
+      /* Body */
       <div className="ic-layout">
         {/* Entity index */}
         <button
@@ -395,6 +426,7 @@ export default function InfernalCodex({ onBack, onNavigate, initialEntry, embedd
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }
