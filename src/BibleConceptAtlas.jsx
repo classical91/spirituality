@@ -25,6 +25,7 @@ import { DataTable, FilterBar, ViewToggle } from "./moralAtlas/DataTable";
 import { EmptyResults, Pill, SourceBadges } from "./moralAtlas/ui";
 import { demonologyArticleIds } from "./data/demonologyIds";
 import { readJSON, writeJSON } from "./lib/storage";
+import { archaeoLinksFor } from "./lib/archaeo";
 import {
   applyFacetFilters,
   codexSection,
@@ -905,6 +906,7 @@ function SectionPageContent({
         <div className="mb-6 rounded-3xl border border-cyan-300/20 bg-cyan-500/10 p-5 text-sm leading-7 text-cyan-50/90">
           <strong>Design rule:</strong> These cards present angels as each tradition describes them — not as a single doctrine. Names, ranks, and associations vary widely between Scripture, later Jewish and Christian writings, Islam, Zoroastrianism, and esoteric texts. Treat the esoteric and apocryphal material as tradition, not canon.
         </div>
+        <ArchaeoLinks sectionId="angels" />
         <SourceKey />
         {filterBar("angels", searchable.angels)}
         {groups.length === 0 ? (
@@ -1203,6 +1205,31 @@ const VIEW_STORAGE_KEY = "moral-atlas-view";
 
 function readStoredView() {
   return readJSON(VIEW_STORAGE_KEY, "cards") === "table" ? "table" : "cards";
+}
+
+// Archaeo entries that link to this section, shown with the same label,
+// reason and source as on the Archaeo side. Hidden without VITE_ARCHAEO_URL.
+function ArchaeoLinks({ sectionId }) {
+  const links = archaeoLinksFor(sectionId);
+  if (!links.length) return null;
+  return (
+    <section className="mb-6 rounded-3xl border border-white/10 bg-white/5 p-5 text-sm leading-7" aria-label="In Archaeo" data-archaeo-section={sectionId}>
+      <h3 className="mb-2 font-semibold text-white/90">In Archaeo</h3>
+      <ul className="space-y-3">
+        {links.map((link) => (
+          <li key={link.entry} data-archaeo-entry={link.entry}>
+            <span className="mr-2 rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/70">{link.label}</span>
+            <a className="font-semibold text-cyan-200 underline" href={link.href}>{link.title}</a>
+            <p className="text-white/75">{link.why}</p>
+            <p className="text-xs text-white/55">
+              Source:{" "}
+              <a className="underline" href={link.source.url} target="_blank" rel="noopener noreferrer">{link.source.label}</a>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 export default function BibleConceptAtlas({ onBack, onNavigate, initialSection }) {

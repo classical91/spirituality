@@ -868,3 +868,27 @@ ol.dm-timeline { list-style: none; margin: 0 0 0 0.4rem; }
   .dm-facet { flex: 1 1 40%; }
   .dm-facet-select { max-width: none; width: 100%; }
 }
+
+/* "In Archaeo": labelled, sourced links back to the archaeology explorer */
+ul.dm-archaeo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.dm-archaeo-item {
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(245,158,11,0.05);
+  border: 1px solid rgba(245,158,11,0.22);
+  border-left-width: 3px;
+}
+.dm-archaeo-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.6rem; }
+.dm-archaeo-label {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  background: rgba(245,158,11,0.14);
+  color: #fcd34d;
+}
+.dm-archaeo-link { color: #fde68a; font-weight: 600; font-size: 0.9rem; }
+.dm-archaeo-link:hover { color: #fff7d6; }
+.dm-archaeo-type { font-size: 0.72rem; opacity: 0.65; }
+.dm-archaeo-why { margin: 0.35rem 0 0; font-size: 0.82rem; line-height: 1.5; }
+.dm-archaeo-source { margin: 0.25rem 0 0; font-size: 0.72rem; opacity: 0.7; overflow-wrap: anywhere; }
+.dm-archaeo-source a { text-decoration: underline; }
