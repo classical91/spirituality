@@ -298,7 +298,7 @@ export function instantFor(dateKey) {
 function contactsFor(chart, instant) {
   const sky = positionsFor(instant);
   const soon = chart.precision === 'exact-degree'
-    ? Object.fromEntries(positionsFor(new Date(instant.getTime() + 3600000))
+    ? Object.fromEntries(positionsFor(new Date(instant.getTime() + 60000))
       .map((entry) => [entry.body, entry]))
     : null;
   const contacts = [];
@@ -361,12 +361,12 @@ function contactsFor(chart, instant) {
 function weatherFor(instant) {
   const byBody = (list) => Object.fromEntries(list.map((entry) => [entry.body, entry]));
   const now = byBody(positionsFor(instant));
-  // An hour later, not a day. The Moon covers thirteen degrees between one noon
+  // A minute later, not a day. The Moon covers thirteen degrees between one noon
   // and the next, so a day-long step leaves every aspect wider than it started
-  // and reports the whole sky as separating. An hour is half a degree of Moon:
+  // and reports the whole sky as separating. A minute is a small step of lunar motion:
   // enough to see which way an orb is going, short enough that it is still the
   // same aspect being looked at.
-  const soon = byBody(positionsFor(new Date(instant.getTime() + 3600000)));
+  const soon = byBody(positionsFor(new Date(instant.getTime() + 60000)));
 
   let best = null;
   for (const body of BODIES) {
@@ -376,7 +376,7 @@ function weatherFor(instant) {
       if (orb > MOON_ORB) continue;
 
       // Applying or separating, measured rather than assumed: the same orb a
-      // day later says which way this is going, and "tightening" and "letting
+      // minute later says which way this is going, and "tightening" and "letting
       // go" are different days.
       const orbSoon = Math.abs(
         separation(soon.Moon.longitude, soon[body].longitude) - aspect.angle,
@@ -402,7 +402,7 @@ function describe(contact) {
     ? ''
     : `, ${contact.orb.toFixed(1)}° orb and ${contact.applying ? 'applying' : 'separating'}`;
   return `Transiting${retrograde} ${contact.transit} in ${contact.transitSign} `
-    + `${contact.aspect} natal ${contact.natal} in ${contact.natalSign}${exact}`;
+    + `${contact.aspect} natal ${contact.natal} in ${contact.natalSign}${exact} (natal house ${contact.house})`;
 }
 
 /** Which parts of a life a contact touches. */
@@ -446,20 +446,24 @@ export function resolveCosmicTheme(chart, dateKey, { instant = instantFor(dateKe
   const backdropDomains = backdrop ? domainsOf(backdrop) : [];
   const touched = new Set([...leadDomains, ...backdropDomains]);
 
-  const qualifier = HOUSE_QUALIFIER[lead.house] ?? 'Quiet';
+  const qualifier = lead.natal === 'Venus' ? 'Relational' : HOUSE_QUALIFIER[lead.house] ?? 'Quiet';
   const noun = THEME_NOUN[lead.transit][lead.tone];
 
   const field = HOUSE_FIELD[lead.house] ?? 'the day in front of you';
   const clause = TRANSIT_CLAUSE[lead.transit][lead.tone];
 
+  const venusMeaning = lead.natal === 'Venus'
+    ? (lead.tone === 'hard' ? 'relationships, pleasure and values face tension' : 'relationships, pleasure and values come into focus')
+    : null;
+  const meaning = venusMeaning ? `${venusMeaning}; house ${lead.house} concerns ${field}` : `${clause} ${field}`;
   const sentences = [
-    `${lead.transit} ${lead.verb} your natal ${lead.natal} in ${lead.natalSign} today — ${clause} ${field}.`,
+    `${lead.transit} ${lead.verb} your natal ${lead.natal} in ${lead.natalSign} today — ${meaning}.`,
   ];
 
   if (weather) {
-    const movement = weather.applying ? 'tightening through the day' : 'letting go through the day';
+    const movement = weather.applying ? 'applying at the reading time' : 'separating at the reading time';
     sentences.push(
-      `In the sky today the Moon is ${weather.aspect} ${weather.body} and ${movement}: `
+      `At the reading time the Moon is ${weather.aspect} ${weather.body} (${movement}): symbolically, `
       + `${WEATHER_CLAUSE[weather.body][weather.tone]}.`,
     );
   } else {
@@ -486,8 +490,10 @@ export function resolveCosmicTheme(chart, dateKey, { instant = instantFor(dateKe
   }
   if (backdrop) readFrom.push(describe(backdrop));
 
+
   return {
     precision: chart.precision,
+    calculatedAt: instant.toISOString(),
     theme: `${qualifier} ${noun}`,
     // Three sentences: the chapter, the day, and what is underneath it. A card
     // has room for a paragraph, and a reading that needs five sentences is two

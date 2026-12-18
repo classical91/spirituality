@@ -44,12 +44,11 @@ export const DEFAULT_HOUR = 12;
 export const DEFAULT_MINUTE = 0;
 
 /**
- * How far ahead applying/separating looks. An hour is about half a degree of
- * Moon and a vanishingly small step for everything else — enough to see which
- * way an orb is moving, short enough that it is the same aspect being measured.
+ * How far ahead applying/separating looks. A minute reduces the chance of
+ * stepping past an imminent exact aspect and reporting separation too early.
  * This is the same step cosmicTheme.js uses.
  */
-const APPLYING_STEP_MS = 3600000;
+const APPLYING_STEP_MS = 60000;
 
 // ── Orbs ─────────────────────────────────────────────────────────────────
 
@@ -258,7 +257,7 @@ export function transitsAt(chart, instant) {
         const orb = aspectOrb(position.longitude, placement.longitude, aspect);
         if (orb > allowed) continue;
 
-        // Measured, not assumed: the same aspect an hour on. separation()
+        // Measured, not assumed: the same aspect a minute on. separation()
         // folds across 0° Aries and measures oppositions from either side, and
         // comparing orbs rather than longitudes is what keeps a retrograde or
         // stationary body honest.

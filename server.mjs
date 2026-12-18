@@ -220,6 +220,7 @@ const handleCosmic = (request, response, url) => {
   return sendJson(response, 200, {
     date: dateKey,
     ...reading,
+    transits: [...reading.transits, `Daily snapshot: ${dateKey} 12:00 ${zone || 'UTC'}; symbolic interpretation`],
     // Where the app itself keeps this material: the Natal Chart tab of the
     // Sacred Systems Atlas. Built through portalPath for the same reason the
     // reading's link is — a deep link that drifts from what the app does is a

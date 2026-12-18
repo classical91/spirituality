@@ -113,7 +113,7 @@ describe("today's cosmic theme", () => {
 
       const sentences = interpretation.split('. ').length;
       assert.ok(sentences >= 2 && sentences <= 3, `${date} read as ${sentences} sentences`);
-      assert.ok(interpretation.length < 420, `${date} ran to ${interpretation.length} characters`);
+      assert.ok(interpretation.length < 620, `${date} ran to ${interpretation.length} characters`);
       // Nothing half-composed: a table with a hole in it shows up as these.
       assert.doesNotMatch(interpretation, /undefined|null|NaN|\[object/);
     }
@@ -153,7 +153,7 @@ describe("today's cosmic theme", () => {
     // does not contain.
     if (reading) {
       for (const line of reading.transits) {
-        assert.doesNotMatch(line, /natal (?!Sun)/, `"${line}" is about a placement this chart has not got`);
+        assert.doesNotMatch(line, /natal (?!Sun|house)/, `"${line}" is about a placement this chart has not got`);
       }
     }
   });
@@ -175,5 +175,22 @@ describe("today's cosmic theme", () => {
     assert.match(reading.interpretation, /^Saturn stands opposite your natal Moon/);
     assert.match(reading.transits[0], /Saturn in Aries opposite natal Moon in Libra, 0\.6° orb/);
     assert.doesNotMatch(reading.transits[0], /Moon in Aries opposite natal Moon/);
+  });
+});
+
+
+describe('reading provenance', () => {
+  it('preserves Venus meaning and identifies the house and snapshot', () => {
+    const instant = new Date('2026-09-27T12:00:00Z');
+    const { chart } = parseNatalChart({ placements: [
+      { body: 'Venus', sign: 'Scorpio', degree: 18.95, house: 3 },
+    ] });
+    const reading = resolveCosmicTheme(chart, '2026-09-27', { instant });
+    assert.equal(reading.theme, 'Relational overreach');
+    assert.match(reading.interpretation, /relationships, pleasure and values/);
+    assert.match(reading.interpretation, /house 3/);
+    assert.match(reading.transits[0], /natal house 3/);
+    assert.equal(reading.calculatedAt, instant.toISOString());
+    assert.doesNotMatch(reading.interpretation, /through the day/);
   });
 });
