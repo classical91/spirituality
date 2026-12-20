@@ -5,6 +5,7 @@ import PortalErrorBoundary from './components/PortalErrorBoundary';
 import { portals, portalsById, portalsByPath } from './data/portals';
 import { useRoute } from './hooks/useRoute';
 import { getDailyReading } from './lib/dailyReading';
+import { getRandomReading } from './lib/randomReading.js';
 import {
   BIBLICAL_ROUTE,
   SACRED_SYSTEMS_PORTAL_IDS,
@@ -139,6 +140,9 @@ export default function App() {
   const route = useRoute();
   const [path, navigate] = route;
   const search = route.search;
+  // /random picks once per visit: the URL is rewritten in place, so `path`
+  // stays '/random' and a re-render must not pick a different reading.
+  const randomReading = useMemo(() => (path === '/random' ? getRandomReading() : null), [path]);
 
   // ?section=heart -> "heart"; portals that recognize it open that section.
   const initialSection = useMemo(() => {
@@ -315,9 +319,10 @@ export default function App() {
 
   // Stable permalink: /today always resolves to whatever today's reading is,
   // redirecting to that teacher/section page (the same target the homepage
-  // "Reading for Today" card opens).
-  if (path === '/today') {
-    const reading = getDailyReading();
+  // "Reading for Today" card opens). /random does the same with a reading
+  // picked at random, so other apps can link to "a random read".
+  if (path === '/today' || path === '/random') {
+    const reading = path === '/random' ? randomReading : getDailyReading();
     const portal = reading ? portalsById[reading.portalId] : null;
     if (portal && (COMPONENTS[portal.id] || SACRED_SYSTEMS_PORTAL_IDS.has(portal.id))) {
       const section = reading.section;

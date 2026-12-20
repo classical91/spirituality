@@ -10,6 +10,7 @@ import { describe, it } from 'node:test';
 import { prayerPool } from '../../prayerPool.js';
 import { dayOfYear } from '../dateUtils.js';
 import { READING_POOL, getDailyReading, getDailyReadingFor } from '../dailyReading.js';
+import { getRandomReading } from '../randomReading.js';
 import { getDailyPrayer, getDailyPrayerFor, readingPath, resolveDaily } from '../daily.js';
 import { portalPath } from '../portalPath.js';
 
@@ -140,5 +141,20 @@ describe('portalPath', () => {
 
   it('has no path for an id it does not know', () => {
     assert.equal(portalPath('not-a-portal'), null);
+  });
+});
+
+describe('the random reading behind /random', () => {
+  it('can land on any reading in the pool, first to last', () => {
+    assert.equal(getRandomReading(() => 0), READING_POOL[0]);
+    assert.equal(getRandomReading(() => 0.999999), READING_POOL[READING_POOL.length - 1]);
+    assert.ok(READING_POOL.includes(getRandomReading()));
+  });
+
+  it('opens a real page in the hub', () => {
+    for (const value of [0, 0.25, 0.5, 0.75, 0.999999]) {
+      const reading = getRandomReading(() => value);
+      assert.ok(portalPath(reading.portalId, { section: reading.section }), reading.id);
+    }
   });
 });
