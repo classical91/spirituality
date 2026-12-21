@@ -574,12 +574,16 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
     }
   }
 
-  // Report the visitor's own selections so the host can put them in the URL.
-  // A change that came from the URL already matches it, so it is not
-  // reported back, and the host's router ignores a URL it is already on.
-  useEffect(() => {
-    if (onArticleChange && activeId !== urlArticle) onArticleChange(activeId);
-  }, [activeId, urlArticle, onArticleChange]);
+  // A visitor's own selection (or closing the article by searching or
+  // filtering): show it and report it to the host, which puts it in the URL,
+  // in the same event. Reporting from an effect after the render raced a quick
+  // Back: when Back landed before the effect had run, the effect re-pushed the
+  // article the visitor had just left. Changes that come from the URL go
+  // through the block above and are never reported back.
+  const selectArticle = (id) => {
+    setActiveId(id);
+    if (onArticleChange && id !== activeId) onArticleChange(id);
+  };
 
   const facetsActive = Boolean(tradition || classification || theme);
 
@@ -599,14 +603,14 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
   const activeEntry = activeId ? BY_ID[activeId] : null;
 
   const handleSelect = (id) => {
-    setActiveId((prev) => (prev === id ? null : id));
+    selectArticle(activeId === id ? null : id);
     setNavOpen(false);
     requestScroll();
   };
 
   // From an intro table or timeline: always open (never toggle closed).
   const openEntry = (id) => {
-    setActiveId(id);
+    selectArticle(id);
     setNavOpen(false);
     requestScroll();
   };
@@ -617,7 +621,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
     setTradition('');
     setClassification('');
     setTheme('');
-    setActiveId(null);
+    selectArticle(null);
   };
 
   // Scroll after the re-render so the collapsed index doesn't throw off the
@@ -683,7 +687,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setActiveId(null);
+              selectArticle(null);
             }}
           />
         </div>
@@ -699,7 +703,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
             aria-pressed={activeFilter === f}
             onClick={() => {
               setActiveFilter(f);
-              setActiveId(null);
+              selectArticle(null);
             }}
           >
             {f}
@@ -709,9 +713,9 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
 
       {/* Facet refinements */}
       <div className="dm-facets" role="group" aria-label="Refine by tradition, classification or association">
-        <FacetSelect id="dm-facet-tradition" label="Tradition" value={tradition} options={TRADITION_OPTIONS} onChange={(v) => { setTradition(v); setActiveId(null); }} />
-        <FacetSelect id="dm-facet-class" label="Classification" value={classification} options={CLASS_OPTIONS} onChange={(v) => { setClassification(v); setActiveId(null); }} />
-        <FacetSelect id="dm-facet-theme" label="Association" value={theme} options={THEME_OPTIONS} onChange={(v) => { setTheme(v); setActiveId(null); }} />
+        <FacetSelect id="dm-facet-tradition" label="Tradition" value={tradition} options={TRADITION_OPTIONS} onChange={(v) => { setTradition(v); selectArticle(null); }} />
+        <FacetSelect id="dm-facet-class" label="Classification" value={classification} options={CLASS_OPTIONS} onChange={(v) => { setClassification(v); selectArticle(null); }} />
+        <FacetSelect id="dm-facet-theme" label="Association" value={theme} options={THEME_OPTIONS} onChange={(v) => { setTheme(v); selectArticle(null); }} />
         {facetsActive && (
           <button type="button" className="dm-chip dm-facet-clear" onClick={clearFacets}>Clear</button>
         )}

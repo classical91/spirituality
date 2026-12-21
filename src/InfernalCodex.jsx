@@ -4,6 +4,7 @@ import {
   CODEX_CATEGORIES,
   CODEX_TYPES,
   CODEX_STATS,
+  groupCodexEntries,
   inCodexCategory,
 } from './data/infernalCodex';
 import { foldText, indexLetter, searchEntries } from './lib/demonologySearch';
@@ -34,13 +35,6 @@ const AVAILABLE_LETTERS = new Set(codexEntries.map((e) => indexLetter(e.name)));
 const INDEX_ENTRIES = [...codexEntries].sort((a, b) =>
   foldText(a.name).localeCompare(foldText(b.name))
 );
-
-// Goetic spirits keep their grimoire order inside the Ars Goetia group, with
-// the catalogue card first.
-function groupOrder(category, entries) {
-  if (category !== 'Ars Goetia') return entries;
-  return [...entries].sort((a, b) => (a.goetia?.n ?? 0) - (b.goetia?.n ?? 0));
-}
 
 function SearchIcon() {
   return (
@@ -175,18 +169,7 @@ export default function InfernalCodex({ onBack, onNavigate, onEntryChange, initi
     return searchEntries(filtered, search, SEARCH_FIELDS);
   }, [search, activeCategory, activeType, activeLetter]);
 
-  // Group visible entries by category, preserving the canonical order. An
-  // entry appears under its own category, and under an `alsoIn` category only
-  // when that category is the active filter (so it never shows twice).
-  const groups = useMemo(() => {
-    return CODEX_CATEGORIES.map((cat) => ({
-      name: cat,
-      entries: groupOrder(
-        cat,
-        visible.filter((e) => e.category === cat || (activeCategory === cat && inCodexCategory(e, cat)))
-      ),
-    })).filter((g) => g.entries.length > 0);
-  }, [visible, activeCategory]);
+  const groups = useMemo(() => groupCodexEntries(visible, activeCategory), [visible, activeCategory]);
 
   const toggle = (id) => {
     // Opening a card makes it current; closing the current card clears it.

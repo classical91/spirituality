@@ -211,9 +211,18 @@ export function virtueFamilies(family) {
 
 // ── CSV export ─────────────────────────────────────────────────────────────
 
+// A cell that starts with one of these can be run as a formula by Excel,
+// LibreOffice or Google Sheets ("CSV injection"); the full-width forms are
+// included because some spreadsheet apps normalize them. Leading whitespace is
+// skipped when checking, since some apps trim it first.
+const FORMULA_TRIGGER = /^\s*[=+\-@\t\r\uFF1D\uFF0B\uFF0D\uFF20]/;
+
 function csvField(value) {
-  const text = Array.isArray(value) ? value.join('; ') : value == null ? '' : String(value);
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '';
+  let text = Array.isArray(value) ? value.join('; ') : value == null ? '' : String(value);
+  // An apostrophe makes the spreadsheet show the cell as plain text.
+  if (FORMULA_TRIGGER.test(text)) text = `'${text}`;
+  return /[",\r\n]|^\s|\s$/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 /**

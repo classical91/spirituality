@@ -74,6 +74,22 @@ describe("table view", () => {
     expect(firstSin()).toBe("Pride");
   });
 
+  it("sorts from the phone Sort menu, which drives the same order as the headers", async () => {
+    const user = userEvent.setup();
+    render(<BibleConceptAtlas initialSection="sins" />);
+    const table = await openTable(user);
+    const menu = screen.getByRole("combobox", { name: "Sort" });
+    const antidote = () => within(tableRows()[0]).getAllByRole("cell")[2].textContent;
+
+    await user.selectOptions(menu, "Antidote, ascending");
+    expect(antidote()).toBe("Charity");
+    expect(within(table).getByRole("button", { name: /Antidote/ }).closest("th").getAttribute("aria-sort")).toBe("ascending");
+    await user.selectOptions(menu, "Antidote, descending");
+    expect(antidote()).toBe("Temperance");
+    await user.selectOptions(menu, "Original order");
+    expect(within(tableRows()[0]).getAllByRole("cell")[0].textContent).toBe("Pride");
+  });
+
   it("shows each row's source type", async () => {
     const user = userEvent.setup();
     render(<BibleConceptAtlas initialSection="inferno" />);

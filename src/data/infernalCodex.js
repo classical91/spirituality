@@ -804,3 +804,27 @@ export const CODEX_STATS = {
 export function inCodexCategory(entry, category) {
   return entry.category === category || (entry.alsoIn || []).includes(category);
 }
+
+// Goetic spirits keep their grimoire order inside the Ars Goetia group, with
+// the catalogue card first.
+function groupOrder(category, entries) {
+  if (category !== 'Ars Goetia') return entries;
+  return [...entries].sort((a, b) => (a.goetia?.n ?? 0) - (b.goetia?.n ?? 0));
+}
+
+/**
+ * Group filtered entries for the card view, in CODEX_CATEGORIES order. With a
+ * category filter on (`activeCategory` other than 'All'), every entry passed
+ * in belongs to that category — some only through `alsoIn`, like Asmodeus
+ * under Ars Goetia — so they form one group. Grouping them under their own
+ * category as well showed those entries twice, with duplicate element ids.
+ */
+export function groupCodexEntries(entries, activeCategory = 'All') {
+  if (activeCategory !== 'All') {
+    return entries.length ? [{ name: activeCategory, entries: groupOrder(activeCategory, entries) }] : [];
+  }
+  return CODEX_CATEGORIES.map((cat) => ({
+    name: cat,
+    entries: groupOrder(cat, entries.filter((e) => e.category === cat)),
+  })).filter((g) => g.entries.length > 0);
+}
