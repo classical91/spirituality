@@ -506,12 +506,12 @@ const rawDemonClassification = [
   {
     sin: "Wrath",
     latin: "Ira",
-    binsfeld: "Satan (Amon)",
+    binsfeld: "Satan",
     lanterne: "Satan",
     virtue: "Patience",
     dante: "Circle 5 — the wrathful and sullen in the Styx",
     agree: true,
-    note: "Both schemes agree: Satan, the adversary, maps to wrath — though biblically Satan is far broader than a single sin.",
+    note: "Both schemes agree: Satan, the adversary, maps to wrath — though biblically Satan is far broader than a single sin. Some modern summaries print \"Amon\" here; Binsfeld's list names Satan, as the Seven Princes article does.",
   },
   {
     sin: "Envy",

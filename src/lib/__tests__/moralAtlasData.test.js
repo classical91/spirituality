@@ -60,6 +60,29 @@ describe('CSV export', () => {
     assert.equal(csv, 'Name,Tags\r\n"Lust, ""Luxuria""",A; B\r\n"Two\nlines",\r\n');
   });
 
+  it('neutralizes cells a spreadsheet would run as a formula', () => {
+    const one = [{ label: 'Cell', value: (r) => r }];
+    const cell = (value) => toCSV(one, [value]).split('\r\n')[1];
+    for (const evil of ['=1+1', '+1+1', '-1+1', '@SUM(A1)', '=HYPERLINK("http://x","y")', '＝1+1', '＋1', '－1', '＠x']) {
+      const out = cell(evil);
+      const unquoted = out.startsWith('"') ? out.slice(1, -1).replace(/""/g, '"') : out;
+      assert.equal(unquoted, `'${evil}`, `not neutralized: ${evil} → ${out}`);
+    }
+    // A tab or leading spaces before the trigger don't hide it.
+    assert.equal(cell('\t=1'), "'\t=1");
+    assert.equal(cell('  =1'), "'  =1");
+    assert.equal(cell(['=cmd', 'safe']), "'=cmd; safe");
+  });
+
+  it('leaves ordinary text, numbers and Unicode alone', () => {
+    const one = [{ label: 'Cell', value: (r) => r }];
+    const cell = (value) => toCSV(one, [value]).split('\r\n')[1];
+    assert.equal(cell('Spirit 1 + 2'), 'Spirit 1 + 2');
+    assert.equal(cell('e-mail'), 'e-mail');
+    assert.equal(cell(-1200), '-1200');
+    assert.equal(cell('Māra · Yōkai · ʿIfrīt'), 'Māra · Yōkai · ʿIfrīt');
+  });
+
   it('makes a file name from a title', () => {
     assert.equal(csvFileName('Sacred Moral Atlas – Virtues'), 'sacred-moral-atlas-virtues.csv');
     assert.equal(csvFileName('Dante’s Inferno'), 'dante-s-inferno.csv');
