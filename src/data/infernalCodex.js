@@ -183,7 +183,7 @@ const baseEntries = [
     explanation: 'Neglect of moral, spiritual, or meaningful responsibility; more than ordinary tiredness.',
     tradition: 'Christian moral theology',
     symbolism: 'Avoidance, numbness, wasted calling.',
-    tags: ['Belphegor', 'Acedia', 'Avoidance'],
+    tags: ['Belphegor', 'Acedia', 'Avoidance', 'Distraction', 'Busyness'],
   },
   {
     id: 'seven-deadly-sins', name: 'The Seven Deadly Sins', type: 'Sin', category: 'Seven Deadly Sins',
