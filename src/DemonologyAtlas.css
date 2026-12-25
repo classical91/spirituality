@@ -6,7 +6,9 @@
   color: #f1eeff;
   font-family: inherit;
   position: relative;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden would make this a scroll container and stop the
+     topic index from sticking. */
+  overflow-x: clip;
 }
 .dm-root-embedded {
   min-height: auto;
@@ -34,7 +36,6 @@
   position: relative;
   padding: 2.5rem 2rem 1.5rem;
   text-align: center;
-  overflow: hidden;
 }
 
 .dm-orb-wrap {
@@ -174,6 +175,105 @@
   box-shadow: 0 0 0 3px rgba(196,181,253,0.08);
 }
 
+/* Search box and the Filters button, side by side */
+.dm-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 640px;
+  margin: 1.2rem auto 0;
+}
+.dm-tools .dm-search-wrap { flex: 1; min-width: 0; max-width: none; margin: 0; }
+.dm-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  padding: 0.8rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(196,181,253,0.22);
+  background: rgba(196,181,253,0.06);
+  color: #e9e3ff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dm-filter-toggle:hover,
+.dm-filter-toggle.active { border-color: rgba(196,181,253,0.55); }
+
+/* ── Slim header over an article ──────────────────────────── */
+.dm-root-compact .dm-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 2rem;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 0 1rem;
+  text-align: left;
+}
+.dm-root-compact:not(.dm-root-embedded) .dm-hero { padding: 1.4rem 1.5rem 1rem; }
+.dm-root-compact .dm-back { position: static; }
+.dm-root-compact .dm-hero-title { font-size: 1.35rem; letter-spacing: -0.02em; line-height: 1.3; margin: 0; }
+.dm-root-compact .dm-tools { flex: 1 1 340px; max-width: 520px; margin: 0; }
+.dm-root-compact .dm-search,
+.dm-root-compact .dm-filter-toggle { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+.dm-root-compact .dm-content .dm-disclaimer { max-width: none; margin: 1.2rem 0 0; }
+.dm-overview-link {
+  background: none;
+  border: none;
+  padding: 0.2rem 0;
+  color: #a89ec4;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.dm-overview-link:hover { color: #fda4af; }
+
+/* The floating Home button is an icon here, so it clears the article card. */
+body:has(.dm-root) .floating-home { width: 44px; height: 44px; padding: 0; }
+body:has(.dm-root) .floating-home-label { display: none; }
+
+/* ── The seven sins at a glance ───────────────────────────── */
+ul.dm-sins {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* Eight cells (seven sins and the note), so 4 or 2 columns fill every row. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+.dm-sin {
+  position: relative;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: rgba(196,181,253,0.05);
+  border: 1px solid rgba(196,181,253,0.14);
+  transition: border-color 0.18s, background 0.18s;
+}
+.dm-sin:not(.dm-sin-note):hover { background: rgba(196,181,253,0.1); border-color: rgba(196,181,253,0.4); }
+.dm-sin-name {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fda4af;
+  cursor: pointer;
+}
+/* The whole card opens the sin; the demon link sits above it. */
+.dm-sin-name::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
+.dm-sin .dm-table-link { position: relative; z-index: 1; }
+.dm-sin-latin { font-size: 0.8rem; font-style: italic; color: #a89ec4; }
+.dm-sin-facts { margin: 0.7rem 0 0; display: grid; gap: 0.5rem; }
+.dm-sin-facts dt { font-size: 0.75rem; color: #a89ec4; }
+.dm-sin-facts dd { margin: 0; font-size: 0.88rem; color: #e9e3ff; line-height: 1.35; }
+.dm-sin-note { background: none; border-style: dashed; font-size: 0.82rem; line-height: 1.5; color: #c8c0e0; }
+.dm-sin-note p { margin: 0 0 0.5rem; }
+
 /* ── Filter chips ─────────────────────────────────────────── */
 .dm-filters {
   display: flex;
@@ -255,7 +355,10 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #7a7096;
+  color: #a89ec4;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   padding: 0 0.5rem 0.3rem;
   margin-top: 0.6rem;
 }
@@ -287,7 +390,7 @@
   color: #fda4af;
 }
 
-.dm-sidebar-icon { font-size: 1.05rem; flex-shrink: 0; width: 1.4rem; text-align: center; }
+.dm-sidebar-icon { font-size: 1rem; flex-shrink: 0; color: #c4b5fd; }
 .dm-sidebar-name { flex: 1; line-height: 1.3; }
 
 /* ── Card grid (when nothing selected) ───────────────────── */
@@ -336,7 +439,7 @@
   gap: 0.8rem;
   margin-bottom: 0.7rem;
 }
-.dm-card-icon { font-size: 1.8rem; flex-shrink: 0; }
+.dm-card-icon { font-size: 1.5rem; flex-shrink: 0; color: #c4b5fd; }
 .dm-card-meta { flex: 1; min-width: 0; }
 .dm-card-name {
   font-size: 1.05rem;
@@ -396,7 +499,18 @@
   gap: 1.2rem;
   margin-bottom: 1rem;
 }
-.dm-detail-icon { font-size: 3rem; flex-shrink: 0; }
+.dm-detail-icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex-shrink: 0;
+  font-size: 1.8rem;
+  color: #c4b5fd;
+  background: rgba(196,181,253,0.08);
+  border: 1px solid rgba(196,181,253,0.22);
+  border-radius: 14px;
+}
 .dm-detail-title-wrap { flex: 1; }
 .dm-detail-name {
   font-size: 1.9rem;
@@ -416,9 +530,10 @@
   color: #c8c0e0;
 }
 .dm-detail-summary {
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   color: #d4cef0;
   line-height: 1.65;
+  max-width: 68ch;
 }
 
 .dm-detail-body {
@@ -438,7 +553,8 @@
 }
 
 .dm-prose {
-  font-size: 0.9rem;
+  max-width: 68ch;
+  font-size: 1rem;
   color: #d4cef0;
   line-height: 1.7;
 }
@@ -520,7 +636,6 @@
   background: rgba(255,255,255,0.035);
   border: 1px solid rgba(255,255,255,0.10);
   color: #d4cef0;
-  font-family: 'Georgia', serif;
   line-height: 1.4;
 }
 
@@ -663,6 +778,9 @@
 }
 .dm-facet-select option { background: #11131c; color: #f1eeff; }
 .dm-facet-select:focus-visible,
+.dm-filter-toggle:focus-visible,
+.dm-overview-link:focus-visible,
+.dm-sin-name:focus-visible,
 .dm-chip:focus-visible,
 .dm-sort-btn:focus-visible,
 .dm-table-link:focus-visible,
@@ -676,7 +794,7 @@
 .dm-facet-clear { align-self: flex-end; }
 
 /* Headings promoted for screen readers keep their old look. */
-h2.dm-detail-name { margin: 0; }
+h2.dm-detail-name { margin: 0 0 0.3rem; }
 h3.dm-section-title { margin: 0 0 0.5rem; }
 ul.dm-texts { list-style: none; margin: 0; padding: 0; }
 
@@ -809,10 +927,13 @@ ol.dm-timeline { list-style: none; margin: 0 0 0 0.4rem; }
   padding: 3rem 1rem;
   color: #7a7096;
 }
-.dm-empty-icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
 .dm-empty-text { font-size: 0.95rem; }
 
 /* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  ul.dm-sins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 900px) {
   .dm-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -844,7 +965,7 @@ ol.dm-timeline { list-style: none; margin: 0 0 0 0.4rem; }
   .dm-ring-2 { width: 130px; height: 130px; }
   .dm-ring-3 { display: none; }
   .dm-disclaimer { font-size: 0.78rem; padding: 0.65rem 0.9rem; }
-  .dm-search-wrap { margin-top: 0.9rem; }
+  .dm-tools { margin-top: 0.9rem; }
 }
 
 @media (max-width: 600px) {
