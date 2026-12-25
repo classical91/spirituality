@@ -1,7 +1,7 @@
 {
   "home": {
-    "updated": "2026-12-12",
-    "hash": "eb869f0b60342333"
+    "updated": "2026-12-25",
+    "hash": "ce62de84ec846a98"
   },
   "settings": {
     "updated": "2026-11-03",
@@ -13,15 +13,15 @@
   },
   "biblical": {
     "updated": "2026-12-25",
-    "hash": "906060f972b07a66"
+    "hash": "fc697ae95c2803e1"
   },
   "inneratlas": {
     "updated": "2026-10-23",
     "hash": "8b0bcf1cad96a3c4"
   },
   "wisdom": {
-    "updated": "2026-12-12",
-    "hash": "6dd1383f24c041de"
+    "updated": "2026-12-25",
+    "hash": "ebaf4556ff0c7868"
   },
   "wisdomteachers": {
     "updated": "2026-12-05",
@@ -52,7 +52,7 @@
     "hash": "ebf2a03439800c3d"
   },
   "topics": {
-    "updated": "2026-12-12",
-    "hash": "2243f0d740ac9fa7"
+    "updated": "2026-12-25",
+    "hash": "82f943a3f9f4b95b"
   }
 }

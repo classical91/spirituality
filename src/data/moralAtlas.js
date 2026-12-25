@@ -303,7 +303,7 @@ const rawSins = [
     desire: "To avoid the weight of love, responsibility, effort, or spiritual growth.",
     distortion: "The soul grows passive toward its own good.",
     antidote: "Diligence",
-    watch: "Avoidance, numbness, procrastination, spiritual heaviness, wasted gifts.",
+    watch: "Avoidance, numbness, procrastination, spiritual heaviness, wasted gifts, busyness that dodges what matters, evenings lost to screens.",
     commandment: "Remember the Sabbath, properly understood as holy rest not avoidance.",
     dante: "Not one simple Inferno circle; acedia is developed strongly in medieval moral theology.",
     demon: "Belphegor",
