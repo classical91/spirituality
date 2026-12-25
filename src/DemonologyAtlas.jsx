@@ -7,6 +7,7 @@ import { codexEntries } from './data/infernalCodex';
 import { searchEntries, foldText } from './lib/demonologySearch';
 import { nextSort, sortRows } from './lib/moralAtlas';
 import { archaeoLinksFor } from './lib/archaeo';
+import { CategoryIcon } from './DemonologyIcons';
 import './DemonologyAtlas.css';
 
 // Quick lookup by id, for related-concept cross-links.
@@ -73,6 +74,19 @@ const GOETIA_COLUMNS = [
   { key: 'offices', label: 'Attributed offices (grimoire claim)', value: (s) => s.offices },
 ];
 
+// The seven, in order with pride, their traditional root, first. Virtue and demon
+// are read from each article, so the grid can never disagree with it.
+const SEVEN_SINS = ['pride', 'greed', 'lust', 'envy', 'gluttony', 'wrath', 'sloth'].map((id) => {
+  const { name, attributes } = BY_ID[id];
+  return {
+    id,
+    name,
+    latin: attributes.Latin,
+    virtue: attributes.Remedy,
+    demon: demons.find((d) => d.name === attributes.Demon) || null,
+  };
+});
+
 function SearchIcon() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -122,7 +136,7 @@ function EntryCard({ entry, isActive, onClick }) {
       }}
     >
       <div className="dm-card-head">
-        <span className="dm-card-icon" aria-hidden="true">{entry.icon}</span>
+        <CategoryIcon category={entry.category} className="dm-card-icon" />
         <div className="dm-card-meta">
           <div className="dm-card-name">{entry.name}</div>
           <div className="dm-card-role">{entry.role}</div>
@@ -226,6 +240,37 @@ function GoetiaTable({ onSelect, onOpenCodex }) {
   );
 }
 
+function SevenSinsGrid({ onSelect }) {
+  return (
+    <ul className="dm-sins">
+      {SEVEN_SINS.map((sin) => (
+        <li key={sin.id} className="dm-sin">
+          <button type="button" className="dm-sin-name" onClick={() => onSelect(sin.id)}>{sin.name}</button>
+          <div className="dm-sin-latin">{sin.latin}</div>
+          <dl className="dm-sin-facts">
+            <div>
+              <dt>Virtue</dt>
+              <dd>{sin.virtue}</dd>
+            </div>
+            {sin.demon && (
+              <div>
+                <dt>Demon</dt>
+                <dd>
+                  <button type="button" className="dm-table-link" onClick={() => onSelect(sin.demon.id)}>{sin.demon.name}</button>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </li>
+      ))}
+      <li className="dm-sin dm-sin-note">
+        <p>The demon pairings follow Peter Binsfeld (1589): a teaching device, not a biblical list.</p>
+        <button type="button" className="dm-table-link" onClick={() => onSelect('seven-princes')}>Seven Princes of Hell</button>
+      </li>
+    </ul>
+  );
+}
+
 function DetailPanel({ entry, onSelect, onOpenCodex }) {
   const attrs = entry.attributes || {};
   const attrKeys = Object.keys(attrs);
@@ -244,7 +289,7 @@ function DetailPanel({ entry, onSelect, onOpenCodex }) {
     <article className="dm-detail" aria-labelledby={`dm-title-${entry.id}`}>
       <div className="dm-detail-header">
         <div className="dm-detail-hero">
-          <span className="dm-detail-icon" aria-hidden="true">{entry.icon}</span>
+          <span className="dm-detail-icon"><CategoryIcon category={entry.category} /></span>
           <div className="dm-detail-title-wrap">
             <h2 id={`dm-title-${entry.id}`} className="dm-detail-name">{entry.name}</h2>
             {entry.originalName && (
@@ -275,6 +320,12 @@ function DetailPanel({ entry, onSelect, onOpenCodex }) {
       </div>
 
       <div className="dm-detail-body">
+        {entry.id === 'sins-overview' && (
+          <Section title="The Seven at a Glance">
+            <SevenSinsGrid onSelect={onSelect} />
+          </Section>
+        )}
+
         {entry.traditions && entry.traditions.length > 0 && (
           <Section title="Traditions & Sources">
             <div className="dm-traditions">
@@ -349,7 +400,7 @@ function DetailPanel({ entry, onSelect, onOpenCodex }) {
                   className="dm-related-link"
                   onClick={() => onSelect(r.id)}
                 >
-                  <span aria-hidden="true">{r.icon}</span> {r.name}
+                  {r.name}
                 </button>
               ))}
             </div>
@@ -553,7 +604,9 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
   // Mobile-only: the topic index is collapsed behind a toggle so readers
   // don't have to scroll past ~100 links to reach the content.
   const [navOpen, setNavOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const contentRef = useRef(null);
+  const sidebarRef = useRef(null);
   // The article named by ?section= (initialSection), or null for the overview.
   const urlArticle = initialSection && BY_ID[initialSection] ? initialSection : null;
   const [activeId, setActiveId] = useState(urlArticle);
@@ -574,6 +627,17 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
     }
   }
 
+  const facetCount = [tradition, classification, theme].filter(Boolean).length;
+  const facetsActive = facetCount > 0;
+  const showIntro = !activeId && !search.trim() && activeFilter === 'All' && !facetsActive;
+
+  // The full banner belongs to the overview. Opening an article shrinks it to a
+  // slim header, which then stays slim while searching or filtering from there,
+  // so the search box does not jump away from someone typing in it.
+  const [compact, setCompact] = useState(Boolean(urlArticle));
+  if (activeId && !compact) setCompact(true);
+  if (showIntro && compact) setCompact(false);
+
   // Report the visitor's own selections so the host can put them in the URL.
   // A change that came from the URL already matches it, so it is not
   // reported back, and the host's router ignores a URL it is already on.
@@ -581,7 +645,6 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
     if (onArticleChange && activeId !== urlArticle) onArticleChange(activeId);
   }, [activeId, urlArticle, onArticleChange]);
 
-  const facetsActive = Boolean(tradition || classification || theme);
 
   const visible = useMemo(() => {
     const byFacet = demons.filter((d) => {
@@ -601,6 +664,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
   const handleSelect = (id) => {
     setActiveId((prev) => (prev === id ? null : id));
     setNavOpen(false);
+    setFiltersOpen(false);
     requestScroll();
   };
 
@@ -608,6 +672,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
   const openEntry = (id) => {
     setActiveId(id);
     setNavOpen(false);
+    setFiltersOpen(false);
     requestScroll();
   };
 
@@ -617,8 +682,27 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
     setTradition('');
     setClassification('');
     setTheme('');
+    if (compact) setActiveFilter('All');
     setActiveId(null);
   };
+
+  const openOverview = () => {
+    setSearch('');
+    setActiveFilter('All');
+    clearFacets();
+    setFiltersOpen(false);
+    requestScroll();
+  };
+
+  // Bring the open article into view in the topic index. Only the index moves:
+  // scrollIntoView would drag the page along with it.
+  useEffect(() => {
+    const nav = sidebarRef.current;
+    const item = nav?.querySelector('[aria-current="true"]');
+    if (!item) return;
+    const offset = item.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+    nav.scrollTop += offset - (nav.clientHeight - item.offsetHeight) / 2;
+  }, [activeId]);
 
   // Scroll after the re-render so the collapsed index doesn't throw off the
   // measured position.
@@ -637,84 +721,117 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
     return () => window.cancelAnimationFrame(frame);
   }, [scrollRequest]);
 
-  const showIntro = !activeEntry && !search.trim() && activeFilter === 'All' && !facetsActive;
+  // The slim header tucks the category chips behind the button too, so it counts them.
+  const hiddenFilterCount = facetCount + (compact && activeFilter !== 'All' ? 1 : 0);
   const resultLabel = `${visible.length} ${visible.length === 1 ? 'entry' : 'entries'}`;
 
+  const disclaimer = (
+    <div className="dm-disclaimer">
+      <strong>Educational use only.</strong> This atlas studies what traditions have believed about
+      demons and spirits across history, theology, mythology, and psychology. It contains no
+      instructions for summoning, invoking, worshipping, or contacting any entity.
+      {onNavigate && (
+        <>
+          {' '}For the broader A-Z database, open the{' '}
+          <button type="button" className="dm-codex-link" onClick={() => onNavigate('infernalcodex')}>
+            Infernal &amp; Mythic Codex
+          </button>.
+        </>
+      )}
+    </div>
+  );
+
+  const categoryChips = (
+    <div className="dm-filters" role="group" aria-label="Filter by category">
+      {DEMON_FILTERS.map((f) => (
+        <button
+          key={f}
+          type="button"
+          className={`dm-chip ${activeFilter === f ? 'active' : ''}`}
+          aria-pressed={activeFilter === f}
+          onClick={() => {
+            setActiveFilter(f);
+            setActiveId(null);
+          }}
+        >
+          {f}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <div className={`dm-root ${embedded ? 'dm-root-embedded' : ''}`}>
-      {/* Hero */}
+    <div className={`dm-root ${embedded ? 'dm-root-embedded' : ''} ${compact ? 'dm-root-compact' : ''}`}>
+      {/* Hero: the full banner on the overview, a slim header over an article */}
       <div className="dm-hero">
         {onBack && (
-          <button className="dm-back" onClick={onBack}>
+          <button type="button" className="dm-back" onClick={onBack}>
             ← Back
           </button>
         )}
-        <div className="dm-orb-wrap" aria-hidden="true">
-          <div className="dm-orb" />
-          <div className="dm-ring dm-ring-1" />
-          <div className="dm-ring dm-ring-2" />
-          <div className="dm-ring dm-ring-3" />
-        </div>
-        <h1 className="dm-hero-title">Demonology &amp; Spiritual Adversaries</h1>
-        <p className="dm-hero-subtitle">
-          A comparative, academic reference to demons, spiritual adversaries, spirits and ghosts, evil,
-          sin, mythology, folklore, occult traditions, and their psychological interpretations.
-        </p>
-        <div className="dm-disclaimer">
-          <strong>Educational use only.</strong> This atlas studies what traditions have believed about
-          demons and spirits across history, theology, mythology, and psychology. It contains no
-          instructions for summoning, invoking, worshipping, or contacting any entity.
-          {onNavigate && (
-            <>
-              {' '}For the broader A-Z database, open the{' '}
-              <button className="dm-codex-link" onClick={() => onNavigate('infernalcodex')}>
-                Infernal &amp; Mythic Codex
-              </button>.
-            </>
+        {!compact && (
+          <div className="dm-orb-wrap" aria-hidden="true">
+            <div className="dm-orb" />
+            <div className="dm-ring dm-ring-1" />
+            <div className="dm-ring dm-ring-2" />
+            <div className="dm-ring dm-ring-3" />
+          </div>
+        )}
+        <div className="dm-hero-heading">
+          <h1 className="dm-hero-title">Demonology &amp; Spiritual Adversaries</h1>
+          {compact && (
+            <button type="button" className="dm-overview-link" onClick={openOverview}>← Atlas overview</button>
           )}
         </div>
-        <div className="dm-search-wrap">
-          <span className="dm-search-icon"><SearchIcon /></span>
-          <input
-            className="dm-search"
-            type="search"
-            aria-label="Search the Demonology Atlas"
-            placeholder="Search names, alternate spellings, traditions…"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setActiveId(null);
-            }}
-          />
+        {!compact && (
+          <>
+            <p className="dm-hero-subtitle">
+              A comparative, academic reference to demons, spiritual adversaries, spirits and ghosts, evil,
+              sin, mythology, folklore, occult traditions, and their psychological interpretations.
+            </p>
+            {disclaimer}
+          </>
+        )}
+        <div className="dm-tools">
+          <div className="dm-search-wrap">
+            <span className="dm-search-icon"><SearchIcon /></span>
+            <input
+              className="dm-search"
+              type="search"
+              aria-label="Search the Demonology Atlas"
+              placeholder="Search names, alternate spellings, traditions…"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setActiveId(null);
+              }}
+            />
+          </div>
+          <button
+            type="button"
+            className={`dm-filter-toggle ${filtersOpen || hiddenFilterCount ? 'active' : ''}`}
+            aria-expanded={filtersOpen}
+            aria-controls="dm-filter-panel"
+            onClick={() => setFiltersOpen((o) => !o)}
+          >
+            Filters{hiddenFilterCount > 0 && ` (${hiddenFilterCount})`}
+            <span className={`dm-sidebar-toggle-arrow ${filtersOpen ? 'open' : ''}`} aria-hidden="true">▾</span>
+          </button>
         </div>
       </div>
 
-      {/* Category chips */}
-      <div className="dm-filters" role="group" aria-label="Filter by category">
-        {DEMON_FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            className={`dm-chip ${activeFilter === f ? 'active' : ''}`}
-            aria-pressed={activeFilter === f}
-            onClick={() => {
-              setActiveFilter(f);
-              setActiveId(null);
-            }}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
+      {!compact && categoryChips}
 
-      {/* Facet refinements */}
-      <div className="dm-facets" role="group" aria-label="Refine by tradition, classification or association">
-        <FacetSelect id="dm-facet-tradition" label="Tradition" value={tradition} options={TRADITION_OPTIONS} onChange={(v) => { setTradition(v); setActiveId(null); }} />
-        <FacetSelect id="dm-facet-class" label="Classification" value={classification} options={CLASS_OPTIONS} onChange={(v) => { setClassification(v); setActiveId(null); }} />
-        <FacetSelect id="dm-facet-theme" label="Association" value={theme} options={THEME_OPTIONS} onChange={(v) => { setTheme(v); setActiveId(null); }} />
-        {facetsActive && (
-          <button type="button" className="dm-chip dm-facet-clear" onClick={clearFacets}>Clear</button>
-        )}
+      <div id="dm-filter-panel" className="dm-filter-panel" hidden={!filtersOpen}>
+        {compact && categoryChips}
+        <div className="dm-facets" role="group" aria-label="Refine by tradition, classification or association">
+          <FacetSelect id="dm-facet-tradition" label="Tradition" value={tradition} options={TRADITION_OPTIONS} onChange={(v) => { setTradition(v); setActiveId(null); }} />
+          <FacetSelect id="dm-facet-class" label="Classification" value={classification} options={CLASS_OPTIONS} onChange={(v) => { setClassification(v); setActiveId(null); }} />
+          <FacetSelect id="dm-facet-theme" label="Association" value={theme} options={THEME_OPTIONS} onChange={(v) => { setTheme(v); setActiveId(null); }} />
+          {hiddenFilterCount > 0 && (
+            <button type="button" className="dm-chip dm-facet-clear" onClick={clearFacets}>Clear</button>
+          )}
+        </div>
       </div>
       <p className="dm-visually-hidden" aria-live="polite">{resultLabel}</p>
 
@@ -733,13 +850,16 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
         </button>
 
         {/* Sidebar */}
-        <nav id="dm-topic-index" className={`dm-sidebar ${navOpen ? 'dm-sidebar-open' : ''}`} aria-label="Demonology topics">
+        <nav id="dm-topic-index" ref={sidebarRef} className={`dm-sidebar ${navOpen ? 'dm-sidebar-open' : ''}`} aria-label="Demonology topics">
           {BY_CATEGORY.map(({ label, entries }) => {
             const filtered = entries.filter((d) => visibleIds.has(d.id));
             if (filtered.length === 0) return null;
             return (
               <div key={label}>
-                <div className="dm-sidebar-label">{label}</div>
+                <div className="dm-sidebar-label">
+                  <CategoryIcon category={label} className="dm-sidebar-icon" />
+                  {label}
+                </div>
                 {filtered.map((d) => (
                   <button
                     key={d.id}
@@ -748,7 +868,6 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
                     aria-current={activeId === d.id ? 'true' : undefined}
                     onClick={() => handleSelect(d.id)}
                   >
-                    <span className="dm-sidebar-icon" aria-hidden="true">{d.icon}</span>
                     <span className="dm-sidebar-name">{d.name}</span>
                   </button>
                 ))}
@@ -767,7 +886,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
               <div className="dm-grid">
                 {visible.length === 0 ? (
                   <div className="dm-empty">
-                    <div className="dm-empty-icon" aria-hidden="true">🜏</div>
+                    
                     <div className="dm-empty-text">No entries found for that search.</div>
                   </div>
                 ) : (
@@ -783,6 +902,7 @@ export default function DemonologyAtlas({ onBack, onNavigate, onArticleChange, i
               </div>
             </>
           )}
+          {compact && disclaimer}
         </div>
       </div>
     </div>
