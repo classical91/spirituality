@@ -65,13 +65,34 @@ export function DataTable({ caption, columns, rows, rowKey, onRowClick, exportNa
 
   return (
     <div>
-      {exportName && (
-        <div className="mb-3 flex justify-end">
+      {/* Phones see cards, with no column headers to click, so sorting is a
+          menu there. Wide screens sort from the headers. */}
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+        <label className="mr-auto flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#7a7096] md:hidden">
+          Sort
+          <select
+            value={sort ? `${sort.key}:${sort.direction}` : ""}
+            onChange={(event) => {
+              const [key, direction] = event.target.value.split(":");
+              setSort(key ? { key, direction } : null);
+            }}
+            className="rounded-full border border-white/[0.14] bg-white/[0.05] px-3 py-1.5 text-xs font-bold normal-case tracking-normal text-[#d8ceff] [&>option]:bg-[#0c0e18]"
+          >
+            <option value="">Original order</option>
+            {columns
+              .filter((c) => c.sortable !== false)
+              .flatMap((c) => [
+                <option key={`${c.key}:asc`} value={`${c.key}:asc`}>{c.label}, ascending</option>,
+                <option key={`${c.key}:desc`} value={`${c.key}:desc`}>{c.label}, descending</option>,
+              ])}
+          </select>
+        </label>
+        {exportName && (
           <button type="button" className={SMALL_BUTTON} onClick={() => downloadCSV(exportName, columns, sorted)}>
             <span aria-hidden="true">⤓</span> Download CSV
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       <div className="hidden overflow-x-auto rounded-3xl border border-white/10 md:block">
         <table className="w-full border-collapse text-left">
